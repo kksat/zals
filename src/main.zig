@@ -4,6 +4,31 @@ const zals = @import("zals");
 
 const version = "0.3.1"; // x-release-please-version
 
+const copyright_first_year = 2026;
+
+const notice_header =
+    \\zals - Ansible Language Server
+    \\Copyright (C) {s} Kirill Satarin
+    \\
+    \\
+;
+
+const copying_notice =
+    \\This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+    \\
+    \\This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+    \\
+    \\You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
+    \\
+;
+
+const warranty_notice =
+    \\This program comes with ABSOLUTELY NO WARRANTY; for details see `show w' statement.
+    \\This is free software, and you are welcome to redistribute it
+    \\under certain conditions; type `show c' for details.
+    \\
+;
+
 const usage =
     \\Usage: zals [options]
     \\
@@ -15,6 +40,8 @@ const usage =
     \\                       (default: .venv, or ansible.python.venvPath)
     \\  --yaml-lower <path>  Parse YAML, print its JSON lowering, and exit
     \\  --version            Print version and exit
+    \\  show c               Print the GPL-3.0 license notice and exit
+    \\  show w               Print the GPL-3.0 no-warranty notice and exit
     \\  -h, --help           Print this help and exit
     \\
 ;
@@ -88,6 +115,23 @@ pub fn main(init: std.process.Init) !void {
         std.debug.print("{s}", .{usage});
         return;
     }
+    if (options.show) |subject| {
+        const body = switch (subject) {
+            .c => copying_notice,
+            .w => warranty_notice,
+        };
+        var years_buf: [32]u8 = undefined;
+        var header_buf: [128]u8 = undefined;
+        const header = try std.fmt.bufPrint(
+            &header_buf,
+            notice_header,
+            .{copyrightYears(&years_buf, io)},
+        );
+        const out = std.Io.File.stdout();
+        try out.writeStreamingAll(io, header);
+        try out.writeStreamingAll(io, body);
+        return;
+    }
     if (options.yaml_lower) |path| {
         try runYamlLower(allocator, io, path);
         return;
@@ -107,6 +151,20 @@ pub fn main(init: std.process.Init) !void {
     var server = try zals.lsp.Server.init(allocator, transport, options.venv);
     defer server.deinit();
     try server.run();
+}
+
+fn currentYear(io: std.Io) u32 {
+    const secs = std.Io.Timestamp.now(io, .real).toSeconds();
+    const day = (std.time.epoch.EpochSeconds{ .secs = @intCast(@max(0, secs)) }).getEpochDay();
+    return @intCast(day.calculateYearDay().year);
+}
+
+fn copyrightYears(buf: []u8, io: std.Io) []const u8 {
+    const year = currentYear(io);
+    if (year <= copyright_first_year) {
+        return std.fmt.bufPrint(buf, "{d}", .{copyright_first_year}) catch unreachable;
+    }
+    return std.fmt.bufPrint(buf, "{d}-{d}", .{ copyright_first_year, year }) catch unreachable;
 }
 
 fn runYamlLower(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !void {

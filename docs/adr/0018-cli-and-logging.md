@@ -23,6 +23,8 @@ Support these flags:
 | `--log-level <level>` | `error` \| `warn` \| `info` \| `debug` |
 | `--venv <path>` | Virtual environment whose collections are searched; overrides `ansible.python.venvPath` ([ADR-0032](0032-workspace-wide-navigation.md)) |
 | `--version` | Print version and exit |
+| `show c` | Print the GPL-3.0 license notice and exit |
+| `show w` | Print the GPL-3.0 no-warranty notice and exit |
 | `-h`, `--help` | Print help and exit |
 
 Logging behavior:
@@ -32,6 +34,13 @@ Logging behavior:
   `window/showMessage`.
 
 `--generate-docs` is dropped (Tier 2).
+
+`show c` and `show w` follow the notice convention the GPL v3 annex
+recommends for programs with terminal interaction: both print the zals
+copyright header followed by the standard redistribution (`c`) or
+no-warranty (`w`) paragraphs. The copyright range runs from the first
+release year (2026) to the current year, read from the system clock at
+runtime; it collapses to a single year when both are the same.
 
 ## Consequences
 
