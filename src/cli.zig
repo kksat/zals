@@ -2,6 +2,8 @@ const std = @import("std");
 
 pub const LogLevel = enum { @"error", warn, info, debug };
 
+pub const Show = enum { c, w };
+
 pub const Options = struct {
     /// Communicate over stdio. Currently the only supported transport.
     stdio: bool = true,
@@ -9,6 +11,7 @@ pub const Options = struct {
     log_level: LogLevel = .info,
     show_version: bool = false,
     show_help: bool = false,
+    show: ?Show = null,
     /// `--venv <path>`: the virtual environment whose collections are
     /// searched. Overrides `ansible.python.venvPath`.
     venv: ?[]const u8 = null,
@@ -19,6 +22,7 @@ pub const ParseError = error{
     UnknownArgument,
     MissingValue,
     InvalidLogLevel,
+    UnknownShowSubject,
 };
 
 /// Parse command-line arguments (excluding argv[0]) into `options`.
@@ -32,6 +36,11 @@ pub fn parse(args: []const []const u8, options: *Options) ParseError!void {
             options.show_version = true;
         } else if (std.mem.eql(u8, arg, "-h") or std.mem.eql(u8, arg, "--help")) {
             options.show_help = true;
+        } else if (std.mem.eql(u8, arg, "show")) {
+            i += 1;
+            if (i >= args.len) return error.MissingValue;
+            options.show = std.meta.stringToEnum(Show, args[i]) orelse
+                return error.UnknownShowSubject;
         } else if (std.mem.eql(u8, arg, "--log-file")) {
             i += 1;
             if (i >= args.len) return error.MissingValue;
