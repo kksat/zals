@@ -117,10 +117,13 @@ fn line(a: Allocator, out: *std.Io.Writer, e: Entry, root: ?[]const u8) !void {
 
 fn display(a: Allocator, uri: []const u8, root: ?[]const u8) ![]const u8 {
     const p = try paths.uriToPath(a, uri);
-    if (root) |r| {
-        if (p.len > r.len + 1 and std.mem.startsWith(u8, p, r) and p[r.len] == '/') return p[r.len + 1 ..];
-    }
+    const r = root orelse return p;
+    if (p.len > r.len + 1 and std.mem.startsWith(u8, p, r) and p[r.len] == '/') return stripRootPrefix(p, r);
     return p;
+}
+
+fn stripRootPrefix(path: []const u8, root: []const u8) []const u8 {
+    return path[root.len + 1 ..];
 }
 
 /// The unrendered value bound at the definition key starting at `start`, or
