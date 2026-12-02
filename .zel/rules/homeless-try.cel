@@ -1,0 +1,9 @@
+// zel does not model `test` blocks as error-returning function scopes, so this
+// rule fires on every `try` inside a test block (3.3k findings here). Outside
+// test blocks the rule can only fire on code that does not compile: the Zig
+// compiler itself rejects `try` in a function that returns a non-error type.
+// Re-enable once zel understands test blocks.
+zel.Disable{
+  paths: ["**/*.zig"],
+  rule: "homeless-try",
+}
