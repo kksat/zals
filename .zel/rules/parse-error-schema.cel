@@ -1,0 +1,8 @@
+// zel's parser tracks Zig trunk, where `packed struct` was renamed to
+// `bitpack struct`; this repository builds on Zig 0.17.1, where `packed` is
+// the spelling. Tree-sitter error recovery keeps every other rule working on
+// this file. Drop this override after the toolchain moves past the rename.
+zel.Disable{
+  paths: ["src/cel/schema.zig"],
+  rule: "parse-error",
+}
