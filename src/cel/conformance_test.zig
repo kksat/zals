@@ -1812,16 +1812,33 @@ test "rule conformance matrix positive and negative fixtures for every approved 
     for (cases) |c| {
         var bad_arena = std.heap.ArenaAllocator.init(std.testing.allocator);
         defer bad_arena.deinit();
-        const bad_res = try evalCodes(bad_arena.allocator(), c.path, c.bad, c.bad_options, c.use_context, c.bad_overlays);
+        const bad_res = try evalCodes(
+            bad_arena.allocator(),
+            c.path,
+            c.bad,
+            c.bad_options,
+            c.use_context,
+            c.bad_overlays,
+        );
         try std.testing.expectEqual(@as(usize, 0), bad_res.runtime_error_count);
         if (!containsCode(bad_res.codes, c.rule_id)) {
-            std.debug.print("EXPECTED rule '{s}' to fire on bad fixture, got {d} codes\n", .{ c.rule_id, bad_res.codes.len });
+            std.debug.print(
+                "EXPECTED rule '{s}' to fire on bad fixture, got {d} codes\n",
+                .{ c.rule_id, bad_res.codes.len },
+            );
             return error.TestExpectedEqual;
         }
 
         var good_arena = std.heap.ArenaAllocator.init(std.testing.allocator);
         defer good_arena.deinit();
-        const good_res = try evalCodes(good_arena.allocator(), c.path, c.good, c.good_options, c.use_context, c.good_overlays);
+        const good_res = try evalCodes(
+            good_arena.allocator(),
+            c.path,
+            c.good,
+            c.good_options,
+            c.use_context,
+            c.good_overlays,
+        );
         try std.testing.expectEqual(@as(usize, 0), good_res.runtime_error_count);
         if (containsCode(good_res.codes, c.rule_id)) {
             std.debug.print("EXPECTED rule '{s}' NOT to fire on good fixture\n", .{c.rule_id});

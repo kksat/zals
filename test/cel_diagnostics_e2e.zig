@@ -538,9 +538,18 @@ test "stdio cross-file role context checks directory-style defaults, live siblin
         \\
     ;
     const override_defaults = "port: \"80\"\n";
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "ws/roles/demo/defaults/main/01_base.yml", .data = base_defaults });
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "ws/roles/demo/defaults/main/02_override.yml", .data = override_defaults });
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "ws/roles/demo/defaults/extra.yml", .data = "extra_var: 1\n" });
+    try tmp.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "ws/roles/demo/defaults/main/01_base.yml", .data = base_defaults },
+    );
+    try tmp.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "ws/roles/demo/defaults/main/02_override.yml", .data = override_defaults },
+    );
+    try tmp.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "ws/roles/demo/defaults/extra.yml", .data = "extra_var: 1\n" },
+    );
 
     try tmp.dir.writeFile(std.testing.io, .{
         .sub_path = "ws/roles/legacy/meta/main.yml",

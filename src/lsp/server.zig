@@ -212,7 +212,13 @@ pub const Server = struct {
         try regs.append(.{ .object = reg.map });
         var params = json_util.obj(a);
         try params.put("registrations", .{ .array = regs });
-        try out.sendRequest(self.writer, a, "zals-register-watchers", "client/registerCapability", .{ .object = params.map });
+        try out.sendRequest(
+            self.writer,
+            a,
+            "zals-register-watchers",
+            "client/registerCapability",
+            .{ .object = params.map },
+        );
         self.watching_files = true;
     }
 
@@ -231,9 +237,17 @@ pub const Server = struct {
     /// without mutating the process environment or sharing FQCN-only caches.
     /// The paths are already absolute (relative entries keep their server-cwd
     /// meaning), and `ansible-doc` runs in the server's working directory.
-    pub fn navigationContext(self: *Server, a: Allocator, lease: *const WorkspaceIndex.QueryLease) !navigation_context.Context {
+    pub fn navigationContext(
+        self: *Server,
+        a: Allocator,
+        lease: *const WorkspaceIndex.QueryLease,
+    ) !navigation_context.Context {
         if (!self.watching_files) self.index.refreshUnderLease();
-        self.query_cache.beginRequest(self.index.entriesGeneration(), self.documents.generationOf(), self.session.generationOf());
+        self.query_cache.beginRequest(
+            self.index.entriesGeneration(),
+            self.documents.generationOf(),
+            self.session.generationOf(),
+        );
         return navigation_context.Context.init(a, lease, .{
             .documents = &self.documents,
             .workspaces = self.session.snapshot(),

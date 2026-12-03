@@ -81,7 +81,12 @@ test "stdio YAML scalar quoting preserves the complete field group and original 
 }
 
 test "stdio quoted YAML fields have exact definition implementation and hover spans" {
-    try checkNavigation(yaml_origins, &.{m.span(defaults, "  <yaml_field>: quoted-value")}, &.{ "**Variable field** `yaml_field`", "quoted-value" }, &.{ "**Variable**", "root-quoted-value" });
+    try checkNavigation(
+        yaml_origins,
+        &.{m.span(defaults, "  <yaml_field>: quoted-value")},
+        &.{ "**Variable field** `yaml_field`", "quoted-value" },
+        &.{ "**Variable**", "root-quoted-value" },
+    );
 }
 
 const yaml_root_reads: []const m.ExpectedLocation = &.{
@@ -107,7 +112,12 @@ const yaml_root_origins: []const m.Anchor = &.{
 
 test "stdio quoted YAML dynamic and escaped roots do not acquire same-named field bindings" {
     try checkGroup(yaml_root_origins, yaml_root_reads, yaml_roots_with_definitions);
-    try checkNavigation(yaml_root_origins, &.{m.span(defaults, "\n<yaml_field>: root-quoted-value")}, &.{ "**Variable** `yaml_field`", "root-quoted-value" }, &.{ "**Variable field**", "\nquoted-value" });
+    try checkNavigation(
+        yaml_root_origins,
+        &.{m.span(defaults, "\n<yaml_field>: root-quoted-value")},
+        &.{ "**Variable** `yaml_field`", "root-quoted-value" },
+        &.{ "**Variable field**", "\nquoted-value" },
+    );
     // Two YAML backslashes become one Jinja backslash; the Jinja key escape
     // remains a raw name, NOT an alias of the ordinary yaml_field group.
     try checkGroup(&.{
@@ -472,7 +482,10 @@ const delimiter_roots_with_definitions: []const m.ExpectedLocation = &.{
 test "stdio quoted closing delimiters preserve later fields and exclude literal field/root text" {
     var failures: usize = 0;
     checkGroup(&.{
-        m.cursor(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field> }}"),
+        m.cursor(tasks,
+            \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field>
+            \\}}
+        ),
         m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
         m.cursor(tasks,
             \\quoted-yaml {{ "}} {{ phantom.delimiter_field }} {{ ghost_root }}" ~ actual.<delimiter_field> }}
@@ -490,7 +503,10 @@ test "stdio quoted closing delimiters preserve later fields and exclude literal 
         failures += 1;
     };
     checkGroup(&.{
-        m.cursor(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field }}"),
+        m.cursor(tasks,
+            \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field
+            \\}}
+        ),
         m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
         m.cursor(tasks,
             \\quoted-yaml {{ "}} {{ phantom.delimiter_field }} {{ ghost_root }}" ~ <actual>.delimiter_field }}
@@ -532,11 +548,19 @@ test "stdio quoted closing delimiters preserve later fields and exclude literal 
 
 /// Both reference modes have separate, complete written answers. Every origin
 /// sees the same Workspace-wide leaf-NAME group, not receiver object identity.
-fn checkGroup(origins: []const m.Anchor, reads: []const m.ExpectedLocation, with_definitions: []const m.ExpectedLocation) !void {
+fn checkGroup(
+    origins: []const m.Anchor,
+    reads: []const m.ExpectedLocation,
+    with_definitions: []const m.ExpectedLocation,
+) !void {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    const fixture = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/fixtures/field-expressions-workspace", a);
+    const fixture = try std.Io.Dir.cwd().realPathFileAlloc(
+        std.testing.io,
+        "test/fixtures/field-expressions-workspace",
+        a,
+    );
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
     var temp_home = std.testing.tmpDir(.{});
     defer temp_home.cleanup();
@@ -616,11 +640,20 @@ fn initializedClient(a: Allocator, binary: []const u8, fixture: []const u8, home
 
 /// Definitions/implementations are ordered complete answers; hover must select
 /// the independently marked original source span, never a decoded-text span.
-fn checkNavigation(origins: []const m.Anchor, targets: []const m.ExpectedLocation, contains: []const []const u8, excludes: []const []const u8) !void {
+fn checkNavigation(
+    origins: []const m.Anchor,
+    targets: []const m.ExpectedLocation,
+    contains: []const []const u8,
+    excludes: []const []const u8,
+) !void {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    const fixture = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/fixtures/field-expressions-workspace", a);
+    const fixture = try std.Io.Dir.cwd().realPathFileAlloc(
+        std.testing.io,
+        "test/fixtures/field-expressions-workspace",
+        a,
+    );
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
     var temp_home = std.testing.tmpDir(.{});
     defer temp_home.cleanup();
@@ -657,7 +690,12 @@ fn checkNavigation(origins: []const m.Anchor, targets: []const m.ExpectedLocatio
             };
         }
         const hover = try client.request("textDocument/hover", params);
-        const range = try std.json.parseFromValueLeaky(anchor.Range, a, lsp.field(hover, "range") orelse return error.MissingHoverRange, .{});
+        const range = try std.json.parseFromValueLeaky(
+            anchor.Range,
+            a,
+            lsp.field(hover, "range") orelse return error.MissingHoverRange,
+            .{},
+        );
         const marked = try resolver.location(m.span(origin.path, origin.snippet));
         try std.testing.expectEqualDeep(marked.range, range);
         const contents = lsp.field(hover, "contents") orelse return error.MissingHoverContents;

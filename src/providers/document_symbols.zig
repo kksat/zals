@@ -133,7 +133,13 @@ fn collectTasks(
     }
 }
 
-fn blockSymbol(a: Allocator, doc: *const Document, map: *const Node, n: usize, class: plays.Class) Allocator.Error!DocumentSymbol {
+fn blockSymbol(
+    a: Allocator,
+    doc: *const Document,
+    map: *const Node,
+    n: usize,
+    class: plays.Class,
+) Allocator.Error!DocumentSymbol {
     var children = std.array_list.Managed(DocumentSymbol).init(a);
     var lists = plays.taskLists(map, class);
     while (lists.next()) |list| {

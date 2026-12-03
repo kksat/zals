@@ -109,7 +109,13 @@ pub const Query = struct {
         if (try self.bindings.rootHover(subject)) |result| return result;
         const forest = subject.parse(a) orelse return null;
         const lib = try context.docsFor(subject.doc.uri);
-        const current = try cursor.classify(forest, subject.doc.uri, subject.path, subject.offset, cursor.fromLibrary(lib));
+        const current = try cursor.classify(
+            forest,
+            subject.doc.uri,
+            subject.path,
+            subject.offset,
+            cursor.fromLibrary(lib),
+        );
         return hover_format.format(a, subject.doc, current);
     }
 };
@@ -289,7 +295,14 @@ test "without a session Workspace the playbook is the search boundary" {
 // Without a session Workspace the same Facts search runs over the file's Role
 // scope or Playbook scope (ADR-0032).
 
-fn locationsAt(fixture: *Fixture, relative: []const u8, text: []const u8, needle: []const u8, skip: usize, target: variable_query.Target) !?[]const types.Location {
+fn locationsAt(
+    fixture: *Fixture,
+    relative: []const u8,
+    text: []const u8,
+    needle: []const u8,
+    skip: usize,
+    target: variable_query.Target,
+) !?[]const types.Location {
     const uri = try fixture.open(relative, text);
     var context = try fixture.context();
     var query = Query.init(&context);
@@ -359,7 +372,10 @@ test "without a Workspace a map-rooted file binds only through a load in the fil
     fixture.lease.?.release();
     fixture.lease = null;
     // Neither galaxy.yml's key nor a root `version` binding is in the set.
-    try testing.expectEqual(@as(usize, 0), (try locationsAt(&fixture, "site.yml", site, "{{ version", 3, .definition)).?.len);
+    try testing.expectEqual(
+        @as(usize, 0),
+        (try locationsAt(&fixture, "site.yml", site, "{{ version", 3, .definition)).?.len,
+    );
     fixture.lease.?.release();
     fixture.lease = null;
     // Nothing loads galaxy.yml, so its key is not a navigation subject.
@@ -425,5 +441,8 @@ test "without a Workspace a playbook binds play vars, prompts and role parameter
     fixture.lease.?.release();
     fixture.lease = null;
     // The invoked Role's defaults are outside the Playbook scope.
-    try testing.expectEqual(@as(usize, 0), (try locationsAt(&fixture, "site.yml", play, "{{ app_name", 3, .definition)).?.len);
+    try testing.expectEqual(
+        @as(usize, 0),
+        (try locationsAt(&fixture, "site.yml", play, "{{ app_name", 3, .definition)).?.len,
+    );
 }

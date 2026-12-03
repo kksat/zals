@@ -11,7 +11,14 @@ const Span = struct { start: usize, end: usize };
 
 /// Append names with original document offsets. Unchanged text is borrowed;
 /// names scanned from normalized storage are copied into `a` before it is freed.
-pub fn scan(a: Allocator, node: *const Node, text: []const u8, names: Names, bare: bool, out: *std.array_list.Managed(jinja.Ident)) !void {
+pub fn scan(
+    a: Allocator,
+    node: *const Node,
+    text: []const u8,
+    names: Names,
+    bare: bool,
+    out: *std.array_list.Managed(jinja.Ident),
+) !void {
     if (node.end > text.len or node.start > node.end) return;
     const raw = text[node.start..node.end];
     if (raw.len < 2 or (raw[0] != '\'' and raw[0] != '"') or raw[raw.len - 1] != raw[0]) {
@@ -60,11 +67,28 @@ pub fn scan(a: Allocator, node: *const Node, text: []const u8, names: Names, bar
     }
 }
 
-fn scanText(a: Allocator, text: []const u8, base: usize, names: Names, bare: bool, out: *std.array_list.Managed(jinja.Ident)) !void {
+fn scanText(
+    a: Allocator,
+    text: []const u8,
+    base: usize,
+    names: Names,
+    bare: bool,
+    out: *std.array_list.Managed(jinja.Ident),
+) !void {
     if (bare) {
-        if (names == .fields) try jinja.scanExpressionFields(a, text, base, out) else try jinja.scanExpression(a, text, base, out);
+        if (names == .fields) try jinja.scanExpressionFields(
+            a,
+            text,
+            base,
+            out,
+        ) else try jinja.scanExpression(a, text, base, out);
     } else {
-        if (names == .fields) try jinja.scanScalarFields(a, text, base, out) else try jinja.scanScalar(a, text, base, out);
+        if (names == .fields) try jinja.scanScalarFields(
+            a,
+            text,
+            base,
+            out,
+        ) else try jinja.scanScalar(a, text, base, out);
     }
 }
 

@@ -114,7 +114,15 @@ pub fn evaluateDocument(
         if (targets.contains(.task)) {
             for (doc.tasks) |*task| {
                 const node_cel = try task.toCel(ea);
-                const ctx_cel = try targetContextCel(ea, doc, role_cel, collection_cel, base_ctx_cel, task.play_index, task.block_ctx);
+                const ctx_cel = try targetContextCel(
+                    ea,
+                    doc,
+                    role_cel,
+                    collection_cel,
+                    base_ctx_cel,
+                    task.play_index,
+                    task.block_ctx,
+                );
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -140,7 +148,15 @@ pub fn evaluateDocument(
         if (targets.contains(.role_ref)) {
             for (doc.role_refs) |*rr| {
                 const node_cel = try rr.toCel(ea);
-                const ctx_cel = try targetContextCel(ea, doc, role_cel, collection_cel, base_ctx_cel, rr.play_index, rr.block_ctx);
+                const ctx_cel = try targetContextCel(
+                    ea,
+                    doc,
+                    role_cel,
+                    collection_cel,
+                    base_ctx_cel,
+                    rr.play_index,
+                    rr.block_ctx,
+                );
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -166,7 +182,15 @@ pub fn evaluateDocument(
         if (targets.contains(.var_def)) {
             for (doc.var_defs) |*vd| {
                 const node_cel = try vd.toCel(ea);
-                const ctx_cel = try targetContextCel(ea, doc, role_cel, collection_cel, base_ctx_cel, vd.play_index, vd.block_ctx);
+                const ctx_cel = try targetContextCel(
+                    ea,
+                    doc,
+                    role_cel,
+                    collection_cel,
+                    base_ctx_cel,
+                    vd.play_index,
+                    vd.block_ctx,
+                );
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,

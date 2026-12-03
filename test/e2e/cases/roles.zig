@@ -249,19 +249,28 @@ pub const all = [_]m.Case{
     .{
         .name = "role/dependency string: definition prefers metadata",
         .method = .definition,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - <example.rollout.snapshot>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - <example.rollout.snapshot>",
+        ),
         .expected = &.{m.fileStart("ansible_collections/example/rollout/roles/snapshot/meta/main.yml")},
     },
     .{
         .name = "role/dependency string: implementation opens snapshot main tasks",
         .method = .implementation,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - <example.rollout.snapshot>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - <example.rollout.snapshot>",
+        ),
         .expected = &.{m.fileStart("ansible_collections/example/rollout/roles/snapshot/tasks/main.yml")},
     },
     .{
         .name = "role/dependency string: references",
         .method = .references,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - <example.rollout.snapshot>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - <example.rollout.snapshot>",
+        ),
         .expected = snapshot_refs,
     },
     .{
@@ -273,13 +282,19 @@ pub const all = [_]m.Case{
     .{
         .name = "role/import_role map: snapshot implementation ignores tasks_from",
         .method = .implementation,
-        .from = m.cursor("ansible_collections/example/rollout/roles/rollback/tasks/main.yml", "    name: <example.rollout.snapshot>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/rollback/tasks/main.yml",
+            "    name: <example.rollout.snapshot>",
+        ),
         .expected = &.{m.fileStart("ansible_collections/example/rollout/roles/snapshot/tasks/main.yml")},
     },
     .{
         .name = "role/import_role map: snapshot references",
         .method = .references,
-        .from = m.cursor("ansible_collections/example/rollout/roles/rollback/tasks/main.yml", "    name: <example.rollout.snapshot>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/rollback/tasks/main.yml",
+            "    name: <example.rollout.snapshot>",
+        ),
         .expected = snapshot_refs,
     },
     .{
@@ -417,55 +432,82 @@ pub const all = [_]m.Case{
     .{
         .name = "role/dependency role map: shared notify definition",
         .method = .definition,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - role: <example.shared.notify>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - role: <example.shared.notify>",
+        ),
         .expected = &.{m.fileStart("ansible_collections/example/shared/roles/notify/tasks/main.yml")},
     },
     .{
         .name = "role/dependency role map: shared notify implementation",
         .method = .implementation,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - role: <example.shared.notify>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - role: <example.shared.notify>",
+        ),
         .expected = &.{m.fileStart("ansible_collections/example/shared/roles/notify/tasks/main.yml")},
     },
     .{
         .name = "role/dependency role map: shared notify references exclude rollout notify",
         .method = .references,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - role: <example.shared.notify>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - role: <example.shared.notify>",
+        ),
         .expected = shared_notify_refs,
     },
     .{
         .name = "role/import_role map: shared notify definition",
         .method = .definition,
-        .from = m.cursor("ansible_collections/example/rollout/roles/notify/tasks/main.yml", "    name: <example.shared.notify>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/notify/tasks/main.yml",
+            "    name: <example.shared.notify>",
+        ),
         .expected = &.{m.fileStart("ansible_collections/example/shared/roles/notify/tasks/main.yml")},
     },
     .{
         .name = "role/import_role map: shared notify implementation",
         .method = .implementation,
-        .from = m.cursor("ansible_collections/example/rollout/roles/notify/tasks/main.yml", "    name: <example.shared.notify>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/notify/tasks/main.yml",
+            "    name: <example.shared.notify>",
+        ),
         .expected = &.{m.fileStart("ansible_collections/example/shared/roles/notify/tasks/main.yml")},
     },
     .{
         .name = "role/import_role map: shared notify references",
         .method = .references,
-        .from = m.cursor("ansible_collections/example/rollout/roles/notify/tasks/main.yml", "    name: <example.shared.notify>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/notify/tasks/main.yml",
+            "    name: <example.shared.notify>",
+        ),
         .expected = shared_notify_refs,
     },
     .{
         .name = "role/dependency name map: Installed definition from configured collections path",
         .method = .definition,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - name: <fixture.metrics.report>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - name: <fixture.metrics.report>",
+        ),
         .expected = &.{m.fileStart("@deps/ansible_collections/fixture/metrics/roles/report/tasks/main.yml")},
     },
     .{
         .name = "role/dependency name map: Installed implementation",
         .method = .implementation,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - name: <fixture.metrics.report>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - name: <fixture.metrics.report>",
+        ),
         .expected = &.{m.fileStart("@deps/ansible_collections/fixture/metrics/roles/report/tasks/main.yml")},
     },
     .{
         .name = "role/dependency name map: Installed references are Workspace-only",
         .method = .references,
-        .from = m.cursor("ansible_collections/example/rollout/roles/preflight/meta/main.yml", "  - name: <fixture.metrics.report>"),
+        .from = m.cursor(
+            "ansible_collections/example/rollout/roles/preflight/meta/main.yml",
+            "  - name: <fixture.metrics.report>",
+        ),
         .expected = installed_report_refs,
     },
     .{
@@ -526,13 +568,19 @@ pub const all = [_]m.Case{
         .name = "role/ambiguous editor fallback: definitions ordered ops then services",
         .method = .definition,
         .from = m.cursor("playbooks/ambiguous.yml", "    - <check>"),
-        .expected = &.{ m.fileStart("ops/roles/check/tasks/main.yml"), m.fileStart("services/roles/check/tasks/main.yml") },
+        .expected = &.{
+            m.fileStart("ops/roles/check/tasks/main.yml"),
+            m.fileStart("services/roles/check/tasks/main.yml"),
+        },
     },
     .{
         .name = "role/ambiguous editor fallback: implementations ordered ops then services",
         .method = .implementation,
         .from = m.cursor("playbooks/ambiguous.yml", "    - <check>"),
-        .expected = &.{ m.fileStart("ops/roles/check/tasks/main.yml"), m.fileStart("services/roles/check/tasks/main.yml") },
+        .expected = &.{
+            m.fileStart("ops/roles/check/tasks/main.yml"),
+            m.fileStart("services/roles/check/tasks/main.yml"),
+        },
     },
     .{
         .name = "role/ambiguous editor fallback: references overlap both adjacent roles",

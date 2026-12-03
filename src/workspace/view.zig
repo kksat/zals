@@ -214,7 +214,12 @@ pub fn calleeRootDefinitions(a: Allocator, files: []const File, set: Reachabilit
 
 /// Concrete full-path field bindings from the selected callee file set.
 /// Read stored facts instead of reparsing every role file per request.
-pub fn calleeFieldDefinitions(a: Allocator, files: []const File, set: Reachability, names: []const []const u8) ![]Occurrence {
+pub fn calleeFieldDefinitions(
+    a: Allocator,
+    files: []const File,
+    set: Reachability,
+    names: []const []const u8,
+) ![]Occurrence {
     var out = std.array_list.Managed(Occurrence).init(a);
     for (files) |f| {
         if (!contains(set.paths, f.path)) continue;
@@ -243,7 +248,13 @@ pub fn calleeFieldDefinitions(a: Allocator, files: []const File, set: Reachabili
 /// that Role (or, for a task file outside a role, the files that include it),
 /// and one level of the vars files those load. Role invokers are resolved by
 /// the provider, which has the per-file project configuration.
-pub fn reachableFiles(a: Allocator, files: []const File, path: []const u8, role_dir: ?[]const u8, role_invokers: []const []const u8) !Reachability {
+pub fn reachableFiles(
+    a: Allocator,
+    files: []const File,
+    path: []const u8,
+    role_dir: ?[]const u8,
+    role_invokers: []const []const u8,
+) !Reachability {
     var set = std.array_list.Managed([]const u8).init(a);
     var loads = std.array_list.Managed(variables.scope.VarFileLoad).init(a);
     if (role_dir) |rd| {
@@ -327,7 +338,11 @@ fn contains(list: []const []const u8, item: []const u8) bool {
 const testing = std.testing;
 
 fn file(a: Allocator, path: []const u8, text: []const u8) !File {
-    return .{ .path = path, .uri = try std.fmt.allocPrint(a, "file://{s}", .{path}), .facts = try facts_mod.extract(a, path, text) };
+    return .{
+        .path = path,
+        .uri = try std.fmt.allocPrint(a, "file://{s}", .{path}),
+        .facts = try facts_mod.extract(a, path, text),
+    };
 }
 
 test "occurrences span the Workspace" {
@@ -363,7 +378,13 @@ test "reachable definitions exclude unrelated roles" {
         try file(a, "/w/playbooks/vars/prod.yml", "port: 8080\n"),
         try file(a, "/w/playbooks/other.yml", "- hosts: all\n  vars:\n    port: 1\n"),
     };
-    const reach = try reachableFiles(a, &files, "/w/roles/db/tasks/main.yml", "/w/roles/db", &.{"/w/playbooks/site.yml"});
+    const reach = try reachableFiles(
+        a,
+        &files,
+        "/w/roles/db/tasks/main.yml",
+        "/w/roles/db",
+        &.{"/w/playbooks/site.yml"},
+    );
     const defs = try definitions(a, &files, "port", reach);
     try testing.expectEqual(@as(usize, 4), defs.len);
     // play vars_files (rank below role defaults) comes first among reachable.
@@ -381,7 +402,10 @@ test "standalone Role directory-style defaults and vars retain precedence" {
         defer arena.deinit();
         const a = arena.allocator();
         try tmp.dir.createDirPath(std.testing.io, "meta");
-        try tmp.dir.writeFile(std.testing.io, .{ .sub_path = try std.fmt.allocPrint(a, "meta/main.{s}", .{ext}), .data = "galaxy_info: {}\n" });
+        try tmp.dir.writeFile(
+            std.testing.io,
+            .{ .sub_path = try std.fmt.allocPrint(a, "meta/main.{s}", .{ext}), .data = "galaxy_info: {}\n" },
+        );
         const root = try tmp.dir.realPathFileAlloc(std.testing.io, ".", a);
         const default_path = try std.fmt.allocPrint(a, "{s}/defaults/main/settings.{s}", .{ root, ext });
         const vars_path = try std.fmt.allocPrint(a, "{s}/vars/main/nested/settings.{s}", .{ root, ext });

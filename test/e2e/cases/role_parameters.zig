@@ -52,7 +52,10 @@ const origins = [_]struct { name: []const u8, at: m.Anchor }{
     .{ .name = "main option", .at = m.cursor(specs, main_option) },
     .{ .name = "setup option", .at = m.cursor(specs, setup_option) },
     .{ .name = "role-vars binding", .at = m.cursor(receiver ++ "vars/main.yml", "<input_value>: receiver-vars") },
-    .{ .name = "role-default binding", .at = m.cursor(receiver ++ "defaults/main.yml", "<input_value>: receiver-default") },
+    .{
+        .name = "role-default binding",
+        .at = m.cursor(receiver ++ "defaults/main.yml", "<input_value>: receiver-default"),
+    },
     .{ .name = "other role option", .at = m.cursor(other ++ "meta/argument_specs.yml", "      <input_value>:") },
     .{ .name = "other role binding", .at = m.cursor(other ++ "defaults/main.yml", "<input_value>: other-default") },
 };

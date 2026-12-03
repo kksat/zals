@@ -34,7 +34,10 @@ const Session = struct {
     }
 
     fn change(self: *Session, u: []const u8, text: []const u8) !void {
-        try self.client.notify("textDocument/didChange", .{ .textDocument = .{ .uri = u, .version = @as(u32, 2) }, .contentChanges = &.{.{ .text = text }} });
+        try self.client.notify(
+            "textDocument/didChange",
+            .{ .textDocument = .{ .uri = u, .version = @as(u32, 2) }, .contentChanges = &.{.{ .text = text }} },
+        );
     }
 
     fn at(self: *Session, cursor: m.Anchor) !anchor.Cursor {
@@ -46,7 +49,10 @@ const Session = struct {
     }
 
     fn navigate(self: *Session, method: []const u8, origin: anchor.Cursor) ![]anchor.Location {
-        return locations(self.a, try self.client.request(method, .{ .textDocument = .{ .uri = origin.uri }, .position = origin.position }));
+        return locations(
+            self.a,
+            try self.client.request(method, .{ .textDocument = .{ .uri = origin.uri }, .position = origin.position }),
+        );
     }
 
     fn references(self: *Session, origin: anchor.Cursor, include: bool) ![]anchor.Location {
@@ -82,7 +88,12 @@ fn start(a: Allocator, home: []const u8) !Session {
     });
     try client.notify("initialized", .{});
     try client.waitForIndex();
-    return .{ .a = a, .client = client, .resolver = .{ .allocator = a, .fixture = fixture, .deps = deps }, .fixture = fixture };
+    return .{
+        .a = a,
+        .client = client,
+        .resolver = .{ .allocator = a, .fixture = fixture, .deps = deps },
+        .fixture = fixture,
+    };
 }
 
 test "removing a vars load in an unsaved playbook unbinds its target outside vars/" {
@@ -235,7 +246,10 @@ test "a callee load outside vars/ supplies a passed field implementation from an
 }
 
 fn range(start_line: u32, start_character: u32, end_line: u32, end_character: u32) anchor.Range {
-    return .{ .start = .{ .line = start_line, .character = start_character }, .end = .{ .line = end_line, .character = end_character } };
+    return .{
+        .start = .{ .line = start_line, .character = start_character },
+        .end = .{ .line = end_line, .character = end_character },
+    };
 }
 
 fn sorted(a: Allocator, items: []const anchor.Location) ![]anchor.Location {
@@ -259,7 +273,10 @@ fn locations(a: Allocator, value: Value) ![]anchor.Location {
 fn expectLocations(expected: []const anchor.Location, actual: []const anchor.Location) !void {
     if (expected.len != actual.len) {
         std.debug.print("expected {d} locations, got {d}:\n", .{ expected.len, actual.len });
-        for (actual) |loc| std.debug.print("  {s} {d}:{d}-{d}:{d}\n", .{ loc.uri, loc.range.start.line, loc.range.start.character, loc.range.end.line, loc.range.end.character });
+        for (actual) |loc| std.debug.print(
+            "  {s} {d}:{d}-{d}:{d}\n",
+            .{ loc.uri, loc.range.start.line, loc.range.start.character, loc.range.end.line, loc.range.end.character },
+        );
     }
     try std.testing.expectEqual(expected.len, actual.len);
     for (expected, actual) |left, right| {

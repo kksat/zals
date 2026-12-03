@@ -24,7 +24,14 @@ const Session = struct {
         const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
         var home = std.testing.tmpDir(.{});
         errdefer home.cleanup();
-        var client = try lsp.Client.startWithOptions(a, binary, fixture, fixture, try home.dir.realPathFileAlloc(std.testing.io, ".", a), options);
+        var client = try lsp.Client.startWithOptions(
+            a,
+            binary,
+            fixture,
+            fixture,
+            try home.dir.realPathFileAlloc(std.testing.io, ".", a),
+            options,
+        );
         errdefer client.deinit();
         const initialized = try client.request("initialize", .{
             .processId = @as(?i64, null),
@@ -46,7 +53,13 @@ const Session = struct {
         for (token_types.array.items, 0..) |token, i| {
             if (std.mem.eql(u8, token.string, "method")) method_token = @intCast(i);
         }
-        return .{ .arena = arena, .home = home, .client = client, .resolver = .{ .allocator = a, .fixture = fixture, .deps = fixture }, .method_token = method_token orelse return error.MissingMethodToken };
+        return .{
+            .arena = arena,
+            .home = home,
+            .client = client,
+            .resolver = .{ .allocator = a, .fixture = fixture, .deps = fixture },
+            .method_token = method_token orelse return error.MissingMethodToken,
+        };
     }
 
     fn deinit(self: *Session) void {
@@ -88,7 +101,10 @@ const Session = struct {
         for ([_][]const u8{ "start", "end" }) |edge| {
             const pos = lsp.field(range, edge) orelse return error.MissingPosition;
             try std.testing.expectEqual(@as(i64, 0), (lsp.field(pos, "line") orelse return error.MissingLine).integer);
-            try std.testing.expectEqual(@as(i64, 0), (lsp.field(pos, "character") orelse return error.MissingCharacter).integer);
+            try std.testing.expectEqual(
+                @as(i64, 0),
+                (lsp.field(pos, "character") orelse return error.MissingCharacter).integer,
+            );
         }
     }
 
@@ -118,7 +134,11 @@ const Session = struct {
 test "direct ansible_collections environment path resolves the dependency with venv disabled" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
-    const direct = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/fixtures/selected-venv/.venv/ansible_collections", arena.allocator());
+    const direct = try std.Io.Dir.cwd().realPathFileAlloc(
+        std.testing.io,
+        "test/fixtures/selected-venv/.venv/ansible_collections",
+        arena.allocator(),
+    );
     var session = try Session.start("", .{ .collections_path = direct });
     defer session.deinit();
     const from = model.cursor("site.yml", "    - <fixture.root>");
@@ -133,7 +153,10 @@ test "direct ansible_collections environment path resolves the dependency with v
 
 test "relative direct collection paths retain server cwd meaning for navigation and modules" {
     try ansible_doc.requireUsable();
-    var session = try Session.start("", .{ .collections_path = "test/fixtures/selected-venv/.venv/ansible_collections", .use_fixture_config = false });
+    var session = try Session.start(
+        "",
+        .{ .collections_path = "test/fixtures/selected-venv/.venv/ansible_collections", .use_fixture_config = false },
+    );
     defer session.deinit();
     const collection = model.cursor("configs/direct/site.yml", "    - <fixture.root>\n");
     try session.definition(collection, ".venv/ansible_collections/fixture/root/galaxy.yml");
@@ -197,7 +220,10 @@ test "direct collection aliases preserve path order and do not duplicate module 
         const module = model.cursor("site.yml", "      fixture.root.<probe>:");
         try session.definition(module, ".venv/ansible_collections/fixture/root/plugins/modules/probe.py");
         try session.hover(module, "Selected root module documentation");
-        const result = try session.at("textDocument/completion", model.cursor("completion.yml", "      <module_choice>:"));
+        const result = try session.at(
+            "textDocument/completion",
+            model.cursor("completion.yml", "      <module_choice>:"),
+        );
         const items = lsp.field(result, "items") orelse return error.MissingCompletions;
         // The unresolved redirect is intentionally absent from ansible-doc's
         // catalog: it exercises filesystem module discovery, not just docs.
@@ -289,7 +315,10 @@ test "completion resolve retains the originating file's selected venv paths" {
         if (!std.mem.eql(u8, label.string, "fixture.root.probe")) continue;
         const resolved = try session.client.request("completionItem/resolve", item);
         const documentation = lsp.field(resolved, "documentation") orelse return error.MissingResolvedDocumentation;
-        try std.testing.expectEqualStrings("Selected root module documentation", (lsp.field(documentation, "value") orelse return error.MissingResolvedText).string);
+        try std.testing.expectEqualStrings(
+            "Selected root module documentation",
+            (lsp.field(documentation, "value") orelse return error.MissingResolvedText).string,
+        );
         return;
     }
     return error.MissingSelectedVenvModuleCompletion;
@@ -321,7 +350,10 @@ test "selected venv module options receive schema-aware semantic tokens" {
 
 test "relative environment collections paths keep server cwd meaning in doc subprocesses" {
     try ansible_doc.requireUsable();
-    var session = try Session.start("", .{ .collections_path = "test/fixtures/selected-venv/.venv", .use_fixture_config = false });
+    var session = try Session.start(
+        "",
+        .{ .collections_path = "test/fixtures/selected-venv/.venv", .use_fixture_config = false },
+    );
     defer session.deinit();
     const from = model.cursor("configs/b/site.yml", "    - fixture.root.<probe>:");
     try session.definition(from, ".venv/ansible_collections/fixture/root/plugins/modules/probe.py");
@@ -336,7 +368,11 @@ test "module docs stay isolated across Workspaces and changes of selected enviro
     try session.definition(parent, ".venv/ansible_collections/fixture/root/plugins/modules/probe.py");
     try session.hover(parent, "Selected root module documentation");
 
-    const nested_uri = try std.fmt.allocPrint(session.arena.allocator(), "file://{s}/nested", .{session.resolver.fixture});
+    const nested_uri = try std.fmt.allocPrint(
+        session.arena.allocator(),
+        "file://{s}/nested",
+        .{session.resolver.fixture},
+    );
     session.client.index_ready = false;
     try session.client.notify("workspace/didChangeWorkspaceFolders", .{ .event = .{
         .added = &.{.{ .uri = nested_uri, .name = "nested" }},
@@ -408,7 +444,11 @@ test "venv selection, empty disable, CLI override, and path precedence are prese
     {
         var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
         defer arena.deinit();
-        const absolute_venv = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/fixtures/selected-venv/other-env", arena.allocator());
+        const absolute_venv = try std.Io.Dir.cwd().realPathFileAlloc(
+            std.testing.io,
+            "test/fixtures/selected-venv/other-env",
+            arena.allocator(),
+        );
         var s = try Session.start(absolute_venv, .{});
         defer s.deinit();
         try s.definition(from, "other-env/ansible_collections/fixture/root/galaxy.yml");
@@ -416,7 +456,11 @@ test "venv selection, empty disable, CLI override, and path precedence are prese
     {
         var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
         defer arena.deinit();
-        const env_path = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/fixtures/selected-venv/adjacent/collections", arena.allocator());
+        const env_path = try std.Io.Dir.cwd().realPathFileAlloc(
+            std.testing.io,
+            "test/fixtures/selected-venv/adjacent/collections",
+            arena.allocator(),
+        );
         var s = try Session.start(".venv", .{ .collections_path = env_path });
         defer s.deinit();
         try s.definition(from, "adjacent/collections/ansible_collections/fixture/root/galaxy.yml");

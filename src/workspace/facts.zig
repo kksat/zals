@@ -88,7 +88,11 @@ pub const Facts = struct {
         if (self.load_var_defs.len == 0 and self.load_field_defs.len == 0) return self;
         var out = self;
         out.var_defs = try std.mem.concat(a, Definition, &.{ self.var_defs, self.load_var_defs });
-        out.field_defs = try std.mem.concat(a, variables.fields.Definition, &.{ self.field_defs, self.load_field_defs });
+        out.field_defs = try std.mem.concat(
+            a,
+            variables.fields.Definition,
+            &.{ self.field_defs, self.load_field_defs },
+        );
         out.load_var_defs = &.{};
         out.load_field_defs = &.{};
         return out;
@@ -109,7 +113,13 @@ pub fn extractIn(a: Allocator, root: ?[]const u8, path: []const u8, text: []cons
 /// Keep parser storage separate from the facts' long-lived entry arena.
 /// A nested arena backed by an entry arena cannot release its parse tree.
 /// Returned facts own all their strings in `a`; no parse storage is borrowed.
-pub fn extractInWithParser(a: Allocator, parser_allocator: Allocator, root: ?[]const u8, path: []const u8, text: []const u8) !Facts {
+pub fn extractInWithParser(
+    a: Allocator,
+    parser_allocator: Allocator,
+    root: ?[]const u8,
+    path: []const u8,
+    text: []const u8,
+) !Facts {
     // Collection source files contribute path-based symbols only. Python
     // DOCUMENTATION strings are not Ansible plays or variable definitions.
     if (!@import("discover.zig").isAnsibleFile(std.fs.path.basename(path))) return .{};
@@ -145,7 +155,13 @@ const Interner = struct {
     }
 };
 
-fn extractDependencyWithParser(a: Allocator, parser_allocator: Allocator, root: ?[]const u8, path: []const u8, text: []const u8) !Facts {
+fn extractDependencyWithParser(
+    a: Allocator,
+    parser_allocator: Allocator,
+    root: ?[]const u8,
+    path: []const u8,
+    text: []const u8,
+) !Facts {
     var forest = yaml.parse(parser_allocator, text) catch return .{};
     defer forest.deinit();
     const scratch = forest.allocator();
@@ -203,7 +219,12 @@ fn extractDependencyWithParser(a: Allocator, parser_allocator: Allocator, root: 
 
 /// Load-only bindings are included, so a description stays revision-safe
 /// whether or not the file is loaded at query time.
-fn bindingLines(a: Allocator, text: []const u8, defs: []const []const Definition, fields: []const []const variables.fields.Definition) ![]const BindingLine {
+fn bindingLines(
+    a: Allocator,
+    text: []const u8,
+    defs: []const []const Definition,
+    fields: []const []const variables.fields.Definition,
+) ![]const BindingLine {
     var total: usize = 0;
     for (defs) |group| total += group.len;
     for (fields) |group| total += group.len;
@@ -257,7 +278,11 @@ fn internIdents(a: Allocator, interner: *Interner, idents: []const variables.jin
     return out;
 }
 
-fn internFieldDefinitions(a: Allocator, interner: *Interner, defs: []const variables.fields.Definition) ![]const variables.fields.Definition {
+fn internFieldDefinitions(
+    a: Allocator,
+    interner: *Interner,
+    defs: []const variables.fields.Definition,
+) ![]const variables.fields.Definition {
     if (defs.len == 0) return &.{};
     const out = try a.alloc(variables.fields.Definition, defs.len);
     for (defs, 0..) |d, i| {
@@ -292,7 +317,11 @@ fn internSymbols(a: Allocator, interner: *Interner, syms: []const symbols.Symbol
     return out;
 }
 
-fn internVarLoads(a: Allocator, interner: *Interner, loads: []const variables.scope.VarFileLoad) ![]const variables.scope.VarFileLoad {
+fn internVarLoads(
+    a: Allocator,
+    interner: *Interner,
+    loads: []const variables.scope.VarFileLoad,
+) ![]const variables.scope.VarFileLoad {
     if (loads.len == 0) return &.{};
     const out = try a.alloc(variables.scope.VarFileLoad, loads.len);
     for (loads, 0..) |load, i| {
@@ -344,7 +373,11 @@ fn walkRoleRefs(
     switch (node.kind) {
         .scalar => {
             if (role_reference.detect(path.items, forest.text)) |ref| {
-                const declared = try yaml.collections.getRoleDeclaredCollections(forest.allocator(), file_path, path.items);
+                const declared = try yaml.collections.getRoleDeclaredCollections(
+                    forest.allocator(),
+                    file_path,
+                    path.items,
+                );
                 const collections: []const []const u8 = if (declared.len == 0) &.{} else blk: {
                     const cols = try a.alloc([]const u8, declared.len);
                     for (declared, 0..) |name, i| cols[i] = try interner.get(name);

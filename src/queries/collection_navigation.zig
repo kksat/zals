@@ -27,7 +27,12 @@ pub fn refAt(context: *Context, subject: *Subject) !?At {
     const forest = subject.parse(a) orelse return null;
     for (try collection_refs.collect(a, forest, path)) |r| {
         if (r.start <= subject.offset and subject.offset <= r.end) {
-            return .{ .name = r.name, .uri = subject.doc.uri, .path = path, .range = subject.doc.rangeFromOffsets(r.start, r.end) };
+            return .{
+                .name = r.name,
+                .uri = subject.doc.uri,
+                .path = path,
+                .range = subject.doc.rangeFromOffsets(r.start, r.end),
+            };
         }
     }
     return null;
@@ -86,12 +91,20 @@ pub fn card(a: Allocator, name: []const u8, dir: []const u8) ![]const u8 {
     for ([_][]const u8{ "galaxy.yml", "galaxy.yaml" }) |f| {
         const p = try std.fs.path.join(a, &.{ dir, f });
         if (paths.readFile(a, p, max_read_bytes)) |t| {
-            return std.fmt.allocPrint(a, "**Collection** `{s}` — `{s}`\n\n```yaml\n{s}\n```", .{ name, f, paths.trimEnd(t) });
+            return std.fmt.allocPrint(
+                a,
+                "**Collection** `{s}` — `{s}`\n\n```yaml\n{s}\n```",
+                .{ name, f, paths.trimEnd(t) },
+            );
         }
     }
     const manifest = try std.fs.path.join(a, &.{ dir, "MANIFEST.json" });
     if (paths.readFile(a, manifest, max_read_bytes)) |t| {
-        return std.fmt.allocPrint(a, "**Collection** `{s}` — `MANIFEST.json`\n\n```json\n{s}\n```", .{ name, paths.trimEnd(t) });
+        return std.fmt.allocPrint(
+            a,
+            "**Collection** `{s}` — `MANIFEST.json`\n\n```json\n{s}\n```",
+            .{ name, paths.trimEnd(t) },
+        );
     }
     return std.fmt.allocPrint(a, "**Collection** `{s}`\n\n`{s}`", .{ name, dir });
 }

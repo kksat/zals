@@ -62,7 +62,10 @@ pub fn classify(map: *const Node, file: File) Class {
             ambiguous = true;
         }
     }
-    const block = dom.findPair(map, "block") != null or dom.findPair(map, "rescue") != null or dom.findPair(map, "always") != null;
+    const block = dom.findPair(map, "block") != null or dom.findPair(
+        map,
+        "rescue",
+    ) != null or dom.findPair(map, "always") != null;
     return .{ .kind = if (block) .block else .task, .handler = handler, .ambiguous = ambiguous };
 }
 
@@ -158,9 +161,26 @@ test "structure classification table" {
         .{ .text = "- tasks: []\n", .file = .{ .role_tasks = true }, .shape = .playbook, .kind = .task, .lists = 1 },
         .{ .text = "- rescue: []\n", .shape = .task_list, .kind = .block, .ambiguous = true, .lists = 1 },
         .{ .text = "- block:\n    - rescue: []\n", .at = "rescue", .shape = .task_list, .kind = .block, .lists = 1 },
-        .{ .text = "- hosts: all\n  handlers:\n    - block:\n        - debug: hi\n", .at = "debug", .shape = .playbook, .kind = .task, .handler = true },
-        .{ .text = "- debug: hi\n", .file = .{ .handlers = true }, .shape = .task_list, .kind = .task, .handler = true },
-        .{ .text = "- hosts: all\n  roles:\n    - role: demo\n", .at = "role: demo", .shape = .playbook, .kind = .role_invocation },
+        .{
+            .text = "- hosts: all\n  handlers:\n    - block:\n        - debug: hi\n",
+            .at = "debug",
+            .shape = .playbook,
+            .kind = .task,
+            .handler = true,
+        },
+        .{
+            .text = "- debug: hi\n",
+            .file = .{ .handlers = true },
+            .shape = .task_list,
+            .kind = .task,
+            .handler = true,
+        },
+        .{
+            .text = "- hosts: all\n  roles:\n    - role: demo\n",
+            .at = "role: demo",
+            .shape = .playbook,
+            .kind = .role_invocation,
+        },
         .{ .text = "- hosts: all\n  tasks:\n    - ping:\n", .at = "ping", .shape = .playbook, .kind = .task },
         .{ .text = "- debug:\n    msg: hi\n", .at = "msg", .shape = .task_list, .kind = .none },
         .{ .text = "key: value\n", .shape = .other, .kind = .none },

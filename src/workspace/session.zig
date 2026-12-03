@@ -15,7 +15,11 @@ pub const Config = struct {
     venv: []const u8 = ".venv",
 
     pub fn from(settings: *const Settings) Config {
-        return .{ .marker = settings.root_marker, .warn_missing = settings.missing_git_warning, .venv = settings.venv_path };
+        return .{
+            .marker = settings.root_marker,
+            .warn_missing = settings.missing_git_warning,
+            .venv = settings.venv_path,
+        };
     }
 };
 
@@ -158,7 +162,11 @@ pub const Session = struct {
 
         var effects = Effects{};
         if (next.ready) {
-            effects.sync = .{ .roots = try copyStrings(a, next.roots), .marker = try a.dupe(u8, next.marker), .rescan = marker_changed };
+            effects.sync = .{
+                .roots = try copyStrings(a, next.roots),
+                .marker = try a.dupe(u8, next.marker),
+                .rescan = marker_changed,
+            };
             if (next.warn_missing and missing and !next.warned) {
                 effects.warning = try roots_mod.missingMessage(a, next.marker);
                 next.warned = true;
@@ -258,7 +266,10 @@ test "marker change returns one rescan and rearms warning, unchanged config does
     const changed = try session.apply(a, .{ .config_changed = .{ .marker = "next-marker" } });
     try testing.expect(changed.sync.?.rescan);
     try testing.expectEqual(@as(usize, 1), changed.sync.?.roots.len);
-    try testing.expectEqualStrings(try tmp.dir.realPathFileAlloc(std.testing.io, "workspace/child", a), changed.sync.?.roots[0]);
+    try testing.expectEqualStrings(
+        try tmp.dir.realPathFileAlloc(std.testing.io, "workspace/child", a),
+        changed.sync.?.roots[0],
+    );
     try testing.expect(changed.warning != null);
     try testing.expect(std.mem.indexOf(u8, changed.warning.?, "next-marker") != null);
     const repeated = try session.apply(a, .{ .config_changed = .{ .marker = "next-marker" } });
@@ -298,11 +309,17 @@ test "two opened folders share one root until both are removed; duplicate URIs f
     defer session.deinit();
     const playbooks = try folderUri(a, tmp.dir, "playbooks");
     const roles_uri = try folderUri(a, tmp.dir, "roles");
-    _ = try session.apply(a, .{ .initialize = .{ .folders = &.{ playbooks, roles_uri, playbooks }, .config = .{ .marker = test_marker } } });
+    _ = try session.apply(
+        a,
+        .{ .initialize = .{ .folders = &.{ playbooks, roles_uri, playbooks }, .config = .{ .marker = test_marker } } },
+    );
     const ready = try session.apply(a, .ready);
     try testing.expectEqual(@as(usize, 1), ready.sync.?.roots.len);
     try testing.expect(ready.warning == null);
-    const one_left = try session.apply(a, .{ .folders_changed = .{ .added = &.{ roles_uri, roles_uri }, .removed = &.{playbooks} } });
+    const one_left = try session.apply(
+        a,
+        .{ .folders_changed = .{ .added = &.{ roles_uri, roles_uri }, .removed = &.{playbooks} } },
+    );
     try testing.expectEqual(@as(usize, 1), one_left.sync.?.roots.len);
     const empty = try session.apply(a, .{ .folders_changed = .{ .added = &.{}, .removed = &.{roles_uri} } });
     try testing.expectEqual(@as(usize, 0), empty.sync.?.roots.len);
@@ -339,7 +356,10 @@ test "configuration strings are owned, effective markers are sanitized, and venv
         defer session.deinit();
         var marker = "custom-marker".*;
         var venv = "setting-env".*;
-        _ = try session.apply(a, .{ .initialize = .{ .folders = &.{}, .config = .{ .marker = &marker, .venv = &venv } } });
+        _ = try session.apply(
+            a,
+            .{ .initialize = .{ .folders = &.{}, .config = .{ .marker = &marker, .venv = &venv } } },
+        );
         @memset(&marker, 'x');
         @memset(&venv, 'x');
         try testing.expectEqualStrings("custom-marker", session.snapshot().marker);
@@ -348,7 +368,10 @@ test "configuration strings are owned, effective markers are sanitized, and venv
         try testing.expectEqualStrings(".git", session.snapshot().marker);
         try testing.expectEqualStrings(override orelse "", session.snapshot().venv);
         _ = try session.apply(a, .ready);
-        const same_effective_marker = try session.apply(a, .{ .config_changed = .{ .marker = "..", .venv = "other-env" } });
+        const same_effective_marker = try session.apply(
+            a,
+            .{ .config_changed = .{ .marker = "..", .venv = "other-env" } },
+        );
         try testing.expect(!same_effective_marker.sync.?.rescan);
         try testing.expectEqualStrings(override orelse "other-env", session.snapshot().venv);
     }
@@ -368,7 +391,10 @@ test "owner differs from member for nested markers, virtual environments and exc
     const a = arena.allocator();
     var session = try Session.init(testing.allocator, null);
     defer session.deinit();
-    _ = try session.apply(a, .{ .initialize = .{ .folders = &.{try folderUri(a, tmp.dir, ".")}, .config = .{ .marker = test_marker } } });
+    _ = try session.apply(
+        a,
+        .{ .initialize = .{ .folders = &.{try folderUri(a, tmp.dir, ".")}, .config = .{ .marker = test_marker } } },
+    );
     const snapshot = session.snapshot();
     const root = try tmp.dir.realPathFileAlloc(std.testing.io, ".", a);
     const nested = try std.fs.path.join(a, &.{ root, "nested/tasks/main.yml" });
@@ -384,6 +410,12 @@ test "owner differs from member for nested markers, virtual environments and exc
         try testing.expectEqualStrings(root, snapshot.owner(a, path).?);
         try testing.expect(snapshot.member(path) == null);
     }
-    _ = try session.apply(a, .{ .folders_changed = .{ .added = &.{try folderUri(a, tmp.dir, "nested")}, .removed = &.{} } });
-    try testing.expectEqualStrings(try tmp.dir.realPathFileAlloc(std.testing.io, "nested", a), session.snapshot().member(nested).?);
+    _ = try session.apply(
+        a,
+        .{ .folders_changed = .{ .added = &.{try folderUri(a, tmp.dir, "nested")}, .removed = &.{} } },
+    );
+    try testing.expectEqualStrings(
+        try tmp.dir.realPathFileAlloc(std.testing.io, "nested", a),
+        session.snapshot().member(nested).?,
+    );
 }

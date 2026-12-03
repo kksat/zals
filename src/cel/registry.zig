@@ -287,7 +287,11 @@ fn loadCustomFile(
         .ok => |*compiled| {
             errdefer compiled.deinit();
             if (seen_ids.contains(compiled.meta.id)) {
-                const msg = try std.fmt.allocPrint(a, "duplicate rule id '{s}' conflicts with an existing rule", .{compiled.meta.id});
+                const msg = try std.fmt.allocPrint(
+                    a,
+                    "duplicate rule id '{s}' conflicts with an existing rule",
+                    .{compiled.meta.id},
+                );
                 compiled.deinit();
                 try errors_list.append(a, .{
                     .file_path = file_path,

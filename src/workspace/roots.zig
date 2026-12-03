@@ -278,8 +278,14 @@ test "nested git directory lies outside the parent" {
     try expectWorkspace(a, try fix.join(a, "vendor/lib/tasks/main.yml"), nested);
 
     try testing.expect(try owning(a, try fix.join(a, "vendor/lib/tasks/main.yml"), &.{parent}, default_marker) == null);
-    try testing.expectEqualStrings(parent, (try owning(a, try fix.join(a, "playbooks/site.yml"), &.{parent}, default_marker)).?[0]);
-    try testing.expectEqualStrings(nested, (try owning(a, try fix.join(a, "vendor/lib/tasks/main.yml"), &.{ parent, nested }, default_marker)).?[0]);
+    try testing.expectEqualStrings(
+        parent,
+        (try owning(a, try fix.join(a, "playbooks/site.yml"), &.{parent}, default_marker)).?[0],
+    );
+    try testing.expectEqualStrings(
+        nested,
+        (try owning(a, try fix.join(a, "vendor/lib/tasks/main.yml"), &.{ parent, nested }, default_marker)).?[0],
+    );
 }
 
 test "nested git file lies outside the parent" {
@@ -298,7 +304,10 @@ test "nested git file lies outside the parent" {
 
     try expectWorkspace(a, try fix.join(a, "vendor/lib"), nested);
     try testing.expect(try owning(a, try fix.join(a, "vendor/lib/tasks/main.yml"), &.{parent}, default_marker) == null);
-    try testing.expectEqualStrings(nested, (try owning(a, try fix.join(a, "vendor/lib/tasks/main.yml"), &.{nested}, default_marker)).?[0]);
+    try testing.expectEqualStrings(
+        nested,
+        (try owning(a, try fix.join(a, "vendor/lib/tasks/main.yml"), &.{nested}, default_marker)).?[0],
+    );
 }
 
 test "no git has no workspace" {

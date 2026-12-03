@@ -16,7 +16,12 @@ pub const Definition = struct {
 /// Every concrete field key below the given root bindings of `forest`; see
 /// `bindings.collect` for which roots a file binds. Names and paths are
 /// allocated with `a`, not borrowed from the forest.
-pub fn below(a: Allocator, forest: *const yaml.Forest, roots: []const definitions.Definition, out: *std.array_list.Managed(Definition)) !void {
+pub fn below(
+    a: Allocator,
+    forest: *const yaml.Forest,
+    roots: []const definitions.Definition,
+    out: *std.array_list.Managed(Definition),
+) !void {
     for (roots) |root_def| {
         for (forest.roots) |root| {
             const pair = pairWithKeyAt(root, root_def.start) orelse continue;
@@ -50,7 +55,14 @@ fn pairWithKeyAt(node: *const yaml.Node, start: usize) ?*const yaml.Node {
     return null;
 }
 
-fn valueKeys(a: Allocator, node: *const yaml.Node, text: []const u8, site: definitions.Site, parent: []const []const u8, out: *std.array_list.Managed(Definition)) !void {
+fn valueKeys(
+    a: Allocator,
+    node: *const yaml.Node,
+    text: []const u8,
+    site: definitions.Site,
+    parent: []const []const u8,
+    out: *std.array_list.Managed(Definition),
+) !void {
     switch (node.kind) {
         .map => for (node.items) |pair| {
             const key = pair.key orelse continue;

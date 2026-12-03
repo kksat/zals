@@ -786,7 +786,10 @@ test "tags lower like ansible constructors" {
     try std.testing.expectEqualStrings("2024-01-01", v.object.get("ts_tag").?.string);
     try std.testing.expectEqualStrings("foo", v.object.get("unsafe_tag").?.string);
     try std.testing.expectEqualStrings("hello", v.object.get("binary_tag").?.string);
-    try std.testing.expectEqualStrings("$ANSIBLE_VAULT;1.1;AES\n", v.object.get("vault_tag").?.object.get("__ansible_vault").?.string);
+    try std.testing.expectEqualStrings(
+        "$ANSIBLE_VAULT;1.1;AES\n",
+        v.object.get("vault_tag").?.object.get("__ansible_vault").?.string,
+    );
     const omap = v.object.get("omap_tag").?.array;
     try std.testing.expectEqual(@as(usize, 2), omap.items.len);
     try std.testing.expectEqualStrings("a", omap.items[0].array.items[0].string);
@@ -851,7 +854,12 @@ test "ansible-core YAML parity" {
         const stem = entry.path[0 .. entry.path.len - ".yaml".len];
         const expected_path = try std.fmt.allocPrint(a, "{s}.json", .{stem});
         defer a.free(expected_path);
-        const expected_text = dir.readFileAlloc(fsio.get(), expected_path, a, .limited(1 << 20)) catch |err| switch (err) {
+        const expected_text = dir.readFileAlloc(
+            fsio.get(),
+            expected_path,
+            a,
+            .limited(1 << 20),
+        ) catch |err| switch (err) {
             error.FileNotFound => continue,
             else => return err,
         };

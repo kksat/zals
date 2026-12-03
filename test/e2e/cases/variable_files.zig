@@ -69,7 +69,14 @@ pub const all = [_]m.Case{
         .from = version_read,
         .expected = &.{m.span(play, "msg: \"{{ <version> }}")},
         .markdown_contains = &.{ "**Variable** `version`", "metadata-names.yml" },
-        .markdown_excludes = &.{ "galaxy.yml", "execution-environment.yml", "docker-compose.yml", "compose.yml.j2", "1.0.0", "3.8" },
+        .markdown_excludes = &.{
+            "galaxy.yml",
+            "execution-environment.yml",
+            "docker-compose.yml",
+            "compose.yml.j2",
+            "1.0.0",
+            "3.8",
+        },
     },
 
     .{

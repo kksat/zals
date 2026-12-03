@@ -56,16 +56,30 @@ pub fn validate(
         result.lint_status = outcome.status;
         result.external_diagnostics = outcome.diagnostics;
         if (outcome.status == .unavailable) {
-            const syntax_outcome = try lint.syntaxCheck(arena, runner, "ansible-playbook", target.path, snapshot.document_range);
+            const syntax_outcome = try lint.syntaxCheck(
+                arena,
+                runner,
+                "ansible-playbook",
+                target.path,
+                snapshot.document_range,
+            );
             result.syntax_status = syntax_outcome.status;
-            result.external_diagnostics = try concatDiags(arena, result.external_diagnostics, syntax_outcome.diagnostics);
+            result.external_diagnostics = try concatDiags(
+                arena,
+                result.external_diagnostics,
+                syntax_outcome.diagnostics,
+            );
         }
     }
     result.diagnostics = try concatDiags(arena, result.schema_diagnostics, result.external_diagnostics);
     return result;
 }
 
-fn concatDiags(a: Allocator, left: []const types.Diagnostic, right: []const types.Diagnostic) ![]const types.Diagnostic {
+fn concatDiags(
+    a: Allocator,
+    left: []const types.Diagnostic,
+    right: []const types.Diagnostic,
+) ![]const types.Diagnostic {
     if (left.len == 0) return right;
     if (right.len == 0) return left;
     const out = try a.alloc(types.Diagnostic, left.len + right.len);

@@ -155,7 +155,10 @@ test "real ansible-doc serves builtin module documentation and completion" {
     // answered; poll for it rather than asserting a specific interleaving.
     const deadline = std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds() + 30_000;
     while (true) {
-        const completion = try session.requestAt("textDocument/completion", model.cursor("playbook.yml", "      <module_choice>:"));
+        const completion = try session.requestAt(
+            "textDocument/completion",
+            model.cursor("playbook.yml", "      <module_choice>:"),
+        );
         const items = lsp.field(completion, "items") orelse return error.MissingCompletions;
         for (items.array.items) |item| {
             const label = lsp.field(item, "label") orelse continue;
@@ -174,7 +177,10 @@ test "real ansible-doc serves builtin module documentation and completion" {
 
 /// Await the docs cache file the bootstrap persists, and return its path.
 fn waitForDocsCache(a: std.mem.Allocator, home: *std.testing.TmpDir) ![]const u8 {
-    const cache_dir = try std.fs.path.join(a, &.{ try home.dir.realPathFileAlloc(std.testing.io, ".", a), ".cache", "zals" });
+    const cache_dir = try std.fs.path.join(
+        a,
+        &.{ try home.dir.realPathFileAlloc(std.testing.io, ".", a), ".cache", "zals" },
+    );
     const deadline = std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds() + 120_000;
     while (std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds() < deadline) {
         var dir = std.Io.Dir.openDirAbsolute(std.testing.io, cache_dir, .{ .iterate = true }) catch {
@@ -217,7 +223,10 @@ test "docs bootstrap persists real documentation and a warm restart serves it" {
         defer parsed.deinit();
         const modules = lsp.field(parsed.value, "modules") orelse return error.MissingCachedModules;
         const copy = lsp.field(modules, "ansible.builtin.copy") orelse return error.MissingCachedCopyDocs;
-        try expectContains((lsp.field(copy, "description") orelse return error.MissingCachedDescription).string, copy_description);
+        try expectContains(
+            (lsp.field(copy, "description") orelse return error.MissingCachedDescription).string,
+            copy_description,
+        );
     }
 
     // Warm start over the same home: the bootstrap loads the cache instead

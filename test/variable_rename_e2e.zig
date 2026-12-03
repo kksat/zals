@@ -134,7 +134,12 @@ test "quoted and escaped root variable definitions preserve quotes on rename" {
             .textDocument = .{ .uri = c.uri },
             .position = c.pos,
         });
-        const prep_range = try std.json.parseFromValueLeaky(anchor.Range, a, lsp.field(prep, "range") orelse return error.MissingRange, .{});
+        const prep_range = try std.json.parseFromValueLeaky(
+            anchor.Range,
+            a,
+            lsp.field(prep, "range") orelse return error.MissingRange,
+            .{},
+        );
         try std.testing.expectEqualDeep(c.expected_range, prep_range);
         const placeholder = lsp.field(prep, "placeholder") orelse return error.MissingPlaceholder;
         try std.testing.expectEqualStrings("quoted_port", placeholder.string);
@@ -164,7 +169,14 @@ test "quoted and escaped root variable definitions preserve quotes on rename" {
         try applyTextEdits(a, unsaved_vars, changes.get(vars_uri).?.array.items),
     );
     try std.testing.expectEqualStrings(
-        "---\n- name: Check port\n  ansible.builtin.debug:\n    msg: \"Listening on {{ backend_port }}\"\n  register: \"backend_port\"\n  when: backend_port > 0\n",
+        \\---
+        \\- name: Check port
+        \\  ansible.builtin.debug:
+        \\    msg: "Listening on {{ backend_port }}"
+        \\  register: "backend_port"
+        \\  when: backend_port > 0
+        \\
+    ,
         try applyTextEdits(a, unsaved_tasks, changes.get(tasks_uri).?.array.items),
     );
 }
@@ -374,23 +386,38 @@ test "runtime-supplied names and filter keyword arguments are not renamable, whi
     for (names) |name| {
         const column: u32 = @intCast(std.mem.indexOf(u8, source_line, name).? + 1);
         const position = anchor.Position{ .line = line, .character = column };
-        const prep = try client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = common_uri }, .position = position });
+        const prep = try client.request(
+            "textDocument/prepareRename",
+            .{ .textDocument = .{ .uri = common_uri }, .position = position },
+        );
         if (prep != .null) {
             std.debug.print("prepareRename accepted {s}\n", .{name});
             return error.RuntimeNameRenamable;
         }
-        const ren = try client.request("textDocument/rename", .{ .textDocument = .{ .uri = common_uri }, .position = position, .newName = "renamed_name" });
+        const ren = try client.request(
+            "textDocument/rename",
+            .{ .textDocument = .{ .uri = common_uri }, .position = position, .newName = "renamed_name" },
+        );
         if (ren != .null) {
             std.debug.print("rename rewrote {s}\n", .{name});
             return error.RuntimeNameRenamable;
         }
     }
-    const key = try client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = common_uri }, .position = anchor.Position{ .line = 3, .character = 6 } });
+    const key = try client.request(
+        "textDocument/prepareRename",
+        .{ .textDocument = .{ .uri = common_uri }, .position = anchor.Position{ .line = 3, .character = 6 } },
+    );
     try std.testing.expect(key == .null);
 
     const hana_pos = anchor.Position{ .line = 11, .character = 10 };
-    const prep_hana = try client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = common_uri }, .position = hana_pos });
-    try std.testing.expectEqualStrings("hana_version", (lsp.field(prep_hana, "placeholder") orelse return error.MissingPlaceholder).string);
+    const prep_hana = try client.request(
+        "textDocument/prepareRename",
+        .{ .textDocument = .{ .uri = common_uri }, .position = hana_pos },
+    );
+    try std.testing.expectEqualStrings(
+        "hana_version",
+        (lsp.field(prep_hana, "placeholder") orelse return error.MissingPlaceholder).string,
+    );
     const hana_edits = try parseWorkspaceEdit(a, try client.request("textDocument/rename", .{
         .textDocument = .{ .uri = common_uri },
         .position = hana_pos,
@@ -419,7 +446,10 @@ test "rename never returns a partial edit while the Workspace index is scanning"
     try workspace_dir.dir.writeFile(std.testing.io, .{ .sub_path = "rename-scan-root", .data = "" });
     try workspace_dir.dir.createDirPath(std.testing.io, "roles/r0/defaults");
     const defaults_text = "---\nscan_var: 1\n";
-    try workspace_dir.dir.writeFile(std.testing.io, .{ .sub_path = "roles/r0/defaults/main.yml", .data = defaults_text });
+    try workspace_dir.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "roles/r0/defaults/main.yml", .data = defaults_text },
+    );
     for (0..roles) |i| {
         const dir = try std.fmt.allocPrint(a, "roles/r{d}/tasks", .{i});
         try workspace_dir.dir.createDirPath(std.testing.io, dir);
@@ -431,7 +461,14 @@ test "rename never returns a partial edit while the Workspace index is scanning"
     const root = try workspace_dir.dir.realPathFileAlloc(std.testing.io, ".", a);
     const deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a);
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
-    var client = try lsp.Client.startWithOptions(a, binary, root, deps, try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a), .{ .collections_path = "", .use_fixture_config = false });
+    var client = try lsp.Client.startWithOptions(
+        a,
+        binary,
+        root,
+        deps,
+        try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a),
+        .{ .collections_path = "", .use_fixture_config = false },
+    );
     defer client.deinit();
     _ = try client.request("initialize", .{
         .processId = @as(?i64, null),
@@ -446,10 +483,17 @@ test "rename never returns a partial edit while the Workspace index is scanning"
     try client.notify("initialized", .{});
     const defaults_uri = try std.fmt.allocPrint(a, "file://{s}/roles/r0/defaults/main.yml", .{root});
     try open(&client, defaults_uri, defaults_text);
-    const params = .{ .textDocument = .{ .uri = defaults_uri }, .position = anchor.Position{ .line = 1, .character = 2 }, .newName = "renamed_scan_var" };
+    const params = .{
+        .textDocument = .{ .uri = defaults_uri },
+        .position = anchor.Position{ .line = 1, .character = 2 },
+        .newName = "renamed_scan_var",
+    };
 
     // Before the index is ready: refuse, or answer completely. Never partially.
-    const early_prep = try client.response("textDocument/prepareRename", .{ .textDocument = params.textDocument, .position = params.position });
+    const early_prep = try client.response(
+        "textDocument/prepareRename",
+        .{ .textDocument = params.textDocument, .position = params.position },
+    );
     if (lsp.field(early_prep, "error")) |failure| {
         const code = lsp.field(failure, "code") orelse return error.MissingErrorCode;
         try std.testing.expectEqual(@as(i64, -32803), code.integer);
@@ -459,7 +503,11 @@ test "rename never returns a partial edit while the Workspace index is scanning"
         const code = lsp.field(failure, "code") orelse return error.MissingErrorCode;
         try std.testing.expectEqual(@as(i64, -32803), code.integer);
     } else {
-        const edits = try parseWorkspaceEdit(a, lsp.field(early, "result") orelse return error.MissingResult, "renamed_scan_var");
+        const edits = try parseWorkspaceEdit(
+            a,
+            lsp.field(early, "result") orelse return error.MissingResult,
+            "renamed_scan_var",
+        );
         try std.testing.expectEqual(@as(usize, roles + 1), edits.len);
     }
 
@@ -508,7 +556,14 @@ test "rename leaves Installed collections untouched" {
     const root = try workspace_dir.dir.realPathFileAlloc(std.testing.io, ".", a);
     const deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a);
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
-    var client = try lsp.Client.startWithOptions(a, binary, root, deps, try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a), .{ .collections_path = "", .use_fixture_config = false });
+    var client = try lsp.Client.startWithOptions(
+        a,
+        binary,
+        root,
+        deps,
+        try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a),
+        .{ .collections_path = "", .use_fixture_config = false },
+    );
     defer client.deinit();
     _ = try client.request("initialize", .{
         .processId = @as(?i64, null),
@@ -525,7 +580,11 @@ test "rename leaves Installed collections untouched" {
 
     const defaults_uri = try std.fmt.allocPrint(a, "file://{s}/roles/web/defaults/main.yml", .{root});
     const tasks_uri = try std.fmt.allocPrint(a, "file://{s}/roles/web/tasks/main.yml", .{root});
-    const installed_defaults_uri = try std.fmt.allocPrint(a, "file://{s}/{s}roles/r/defaults/main.yml", .{ root, installed });
+    const installed_defaults_uri = try std.fmt.allocPrint(
+        a,
+        "file://{s}/{s}roles/r/defaults/main.yml",
+        .{ root, installed },
+    );
     try open(&client, defaults_uri, files[1].text);
     try open(&client, tasks_uri, files[2].text);
     try open(&client, installed_defaults_uri, files[4].text);
@@ -577,7 +636,14 @@ test "rename from documents outside the Workspace files returns null" {
     const root = try workspace_dir.dir.realPathFileAlloc(std.testing.io, ".", a);
     const deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a);
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
-    var client = try lsp.Client.startWithOptions(a, binary, root, deps, try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a), .{ .collections_path = "", .use_fixture_config = false });
+    var client = try lsp.Client.startWithOptions(
+        a,
+        binary,
+        root,
+        deps,
+        try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a),
+        .{ .collections_path = "", .use_fixture_config = false },
+    );
     defer client.deinit();
     _ = try client.request("initialize", .{
         .processId = @as(?i64, null),
@@ -624,7 +690,14 @@ test "rename without a session Workspace is refused, not partial" {
     const root = try workspace_dir.dir.realPathFileAlloc(std.testing.io, ".", a);
     const deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a);
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
-    var client = try lsp.Client.startWithOptions(a, binary, root, deps, try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a), .{ .collections_path = "", .use_fixture_config = false });
+    var client = try lsp.Client.startWithOptions(
+        a,
+        binary,
+        root,
+        deps,
+        try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a),
+        .{ .collections_path = "", .use_fixture_config = false },
+    );
     defer client.deinit();
     _ = try client.request("initialize", .{
         .processId = @as(?i64, null),
@@ -645,10 +718,22 @@ test "rename without a session Workspace is refused, not partial" {
     for (cursors) |c| {
         const uri = try std.fmt.allocPrint(a, "file://{s}/{s}", .{ root, c.path });
         for (files) |file| if (std.mem.eql(u8, file.path, c.path)) try open(&client, uri, file.text);
-        const prep = try client.requestError("textDocument/prepareRename", .{ .textDocument = .{ .uri = uri }, .position = c.at });
-        try std.testing.expectEqual(@as(i64, -32803), (lsp.field(prep, "code") orelse return error.MissingErrorCode).integer);
-        const ren = try client.requestError("textDocument/rename", .{ .textDocument = .{ .uri = uri }, .position = c.at, .newName = "http_port" });
-        try std.testing.expectEqual(@as(i64, -32803), (lsp.field(ren, "code") orelse return error.MissingErrorCode).integer);
+        const prep = try client.requestError(
+            "textDocument/prepareRename",
+            .{ .textDocument = .{ .uri = uri }, .position = c.at },
+        );
+        try std.testing.expectEqual(
+            @as(i64, -32803),
+            (lsp.field(prep, "code") orelse return error.MissingErrorCode).integer,
+        );
+        const ren = try client.requestError(
+            "textDocument/rename",
+            .{ .textDocument = .{ .uri = uri }, .position = c.at, .newName = "http_port" },
+        );
+        try std.testing.expectEqual(
+            @as(i64, -32803),
+            (lsp.field(ren, "code") orelse return error.MissingErrorCode).integer,
+        );
     }
 }
 

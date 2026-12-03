@@ -252,7 +252,12 @@ test "ContextLibraries keys by collection paths and runs ansible-doc without a c
         fn run(ptr: *anyopaque, a: Allocator, argv: []const []const u8) anyerror!exec.Result {
             return runWithOptions(ptr, a, argv, .{});
         }
-        fn runWithOptions(ptr: *anyopaque, a: Allocator, _: []const []const u8, options: exec.Options) anyerror!exec.Result {
+        fn runWithOptions(
+            ptr: *anyopaque,
+            a: Allocator,
+            _: []const []const u8,
+            options: exec.Options,
+        ) anyerror!exec.Result {
             const self: *@This() = @ptrCast(@alignCast(ptr));
             self.calls += 1;
             if (options.cwd != null) self.cwd_supplied = true;
@@ -391,7 +396,12 @@ test "prefetch reports incomplete on failed or cancelled batch" {
         fn run(ptr: *anyopaque, a: Allocator, argv: []const []const u8) anyerror!exec.Result {
             return runWithOptions(ptr, a, argv, .{});
         }
-        fn runWithOptions(ptr: *anyopaque, a: Allocator, argv: []const []const u8, _: exec.Options) anyerror!exec.Result {
+        fn runWithOptions(
+            ptr: *anyopaque,
+            a: Allocator,
+            argv: []const []const u8,
+            _: exec.Options,
+        ) anyerror!exec.Result {
             const self: *@This() = @ptrCast(@alignCast(ptr));
             if (self.cancel_on_batch) |flag| {
                 flag.store(true, .release);
@@ -415,9 +425,16 @@ test "prefetch reports incomplete on failed or cancelled batch" {
     };
 
     var fake_fail = Fake{ .fail_batch = true };
-    var lib_fail = DocsLibrary.init(std.testing.allocator, .{ .ptr = &fake_fail, .vtable = &Fake.vtable }, "ansible-doc");
+    var lib_fail = DocsLibrary.init(
+        std.testing.allocator,
+        .{ .ptr = &fake_fail, .vtable = &Fake.vtable },
+        "ansible-doc",
+    );
     defer lib_fail.deinit();
-    try lib_fail.catalog.put(try lib_fail.arena.allocator().dupe(u8, "ns.one"), .{ .name = "ns.one", .description = "" });
+    try lib_fail.catalog.put(
+        try lib_fail.arena.allocator().dupe(u8, "ns.one"),
+        .{ .name = "ns.one", .description = "" },
+    );
     var svc_fail = DocsService.init(std.testing.allocator);
     defer svc_fail.deinit();
     svc_fail.lib = &lib_fail;
@@ -426,9 +443,16 @@ test "prefetch reports incomplete on failed or cancelled batch" {
     var svc_cancel = DocsService.init(std.testing.allocator);
     defer svc_cancel.deinit();
     var fake_cancel = Fake{ .cancel_on_batch = &svc_cancel.shutdown };
-    var lib_cancel = DocsLibrary.init(std.testing.allocator, .{ .ptr = &fake_cancel, .vtable = &Fake.vtable }, "ansible-doc");
+    var lib_cancel = DocsLibrary.init(
+        std.testing.allocator,
+        .{ .ptr = &fake_cancel, .vtable = &Fake.vtable },
+        "ansible-doc",
+    );
     defer lib_cancel.deinit();
-    try lib_cancel.catalog.put(try lib_cancel.arena.allocator().dupe(u8, "ns.one"), .{ .name = "ns.one", .description = "" });
+    try lib_cancel.catalog.put(
+        try lib_cancel.arena.allocator().dupe(u8, "ns.one"),
+        .{ .name = "ns.one", .description = "" },
+    );
     svc_cancel.lib = &lib_cancel;
     try std.testing.expect(!svc_cancel.prefetch());
 
@@ -488,14 +512,20 @@ test "computeFingerprint changes with install location and collection updates" {
     defer std.testing.allocator.free(before.version);
 
     try tmp.dir.createDirPath(std.testing.io, "ansible_collections/ns/coll");
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "ansible_collections/ns/coll/MANIFEST.json", .data = "{\"version\":\"1.0.0\"}" });
+    try tmp.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "ansible_collections/ns/coll/MANIFEST.json", .data = "{\"version\":\"1.0.0\"}" },
+    );
 
     const after_install = computeFingerprint(std.testing.allocator, runner).?;
     defer std.testing.allocator.free(after_install.hash);
     defer std.testing.allocator.free(after_install.version);
     try std.testing.expect(!std.mem.eql(u8, before.hash, after_install.hash));
 
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "ansible_collections/ns/coll/MANIFEST.json", .data = "{\"version\":\"1.1.0\",\"extra\":true}" });
+    try tmp.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "ansible_collections/ns/coll/MANIFEST.json", .data = "{\"version\":\"1.1.0\",\"extra\":true}" },
+    );
     const after_upgrade = computeFingerprint(std.testing.allocator, runner).?;
     defer std.testing.allocator.free(after_upgrade.hash);
     defer std.testing.allocator.free(after_upgrade.version);

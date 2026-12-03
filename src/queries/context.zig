@@ -288,7 +288,13 @@ pub const Context = struct {
 
     /// Add one level of the base files' vars-load targets. Provenance is
     /// frozen first: a target's own loads never extend the set.
-    fn withLoads(self: *Context, sa: Allocator, scope: Scope, root: ?[]const u8, list: *std.array_list.Managed(File)) !FileSet {
+    fn withLoads(
+        self: *Context,
+        sa: Allocator,
+        scope: Scope,
+        root: ?[]const u8,
+        list: *std.array_list.Managed(File),
+    ) !FileSet {
         var reach_paths = std.array_list.Managed([]const u8).init(sa);
         var loads = std.array_list.Managed(variables.scope.VarFileLoad).init(sa);
         for (list.items) |f| try appendUnique(&reach_paths, f.path);
@@ -315,7 +321,13 @@ pub const Context = struct {
     /// A load target joins with its load-only bindings (ADR-0045): from the
     /// set, else its open document or indexed entry in the Workspace, else
     /// its text. Explicit loads are Ansible data whatever their extension.
-    fn addLoadTarget(self: *Context, sa: Allocator, root: ?[]const u8, list: *std.array_list.Managed(File), path: []const u8) !void {
+    fn addLoadTarget(
+        self: *Context,
+        sa: Allocator,
+        root: ?[]const u8,
+        list: *std.array_list.Managed(File),
+        path: []const u8,
+    ) !void {
         var existing: ?*File = null;
         for (list.items) |*f| if (std.mem.eql(u8, f.path, path)) {
             existing = f;
@@ -360,7 +372,11 @@ pub const Context = struct {
     /// then open documents the index does not know yet.
     fn overlay(self: *Context, sa: Allocator, root: []const u8, within: ?[]const u8) ![]File {
         const open = try self.openIn(root);
-        const entries = if (within) |dir| try self.index().entriesWithin(sa, root, dir) else try self.index().entriesOf(sa, root);
+        const entries = if (within) |dir| try self.index().entriesWithin(
+            sa,
+            root,
+            dir,
+        ) else try self.index().entriesOf(sa, root);
         var out = std.array_list.Managed(File).init(sa);
         var replaced = std.StringHashMap(void).init(sa);
         for (entries) |entry| {
@@ -503,7 +519,12 @@ pub const Context = struct {
 
     /// Every candidate directory for a role name referenced from `path`: the
     /// one Ansible would use, or all Workspace fallback matches.
-    pub fn resolveRoles(self: *Context, name: []const u8, path: []const u8, declared_collections: []const []const u8) []const []const u8 {
+    pub fn resolveRoles(
+        self: *Context,
+        name: []const u8,
+        path: []const u8,
+        declared_collections: []const []const u8,
+    ) []const []const u8 {
         return self.roleResolver(path, declared_collections).resolveAll(name, path);
     }
 
@@ -721,7 +742,10 @@ test "symlinked opened folders overlay unsaved documents with resolved paths" {
 test "galaxy name" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
-    try testing.expectEqualStrings("acme.web", galaxyName(arena.allocator(), "namespace: acme\nname: web\nversion: 1.0.0\n").?);
+    try testing.expectEqualStrings(
+        "acme.web",
+        galaxyName(arena.allocator(), "namespace: acme\nname: web\nversion: 1.0.0\n").?,
+    );
 }
 
 test "variable reachability joins short and FQCN role aliases, not colliding basenames" {
@@ -738,8 +762,18 @@ test "variable reachability joins short and FQCN role aliases, not colliding bas
     const play_first = try std.fs.path.join(a, &.{ root, "first.yml" });
     const play_second = try std.fs.path.join(a, &.{ root, "second.yml" });
     const play_alias = try std.fs.path.join(a, &.{ root, "alias.yml" });
-    const first_ref = (try facts_mod.extract(a, play_first, "- hosts: all\n  collections: [ns.first]\n  roles: [notify]\n")).role_refs[0];
-    const second_ref = (try facts_mod.extract(a, play_second, "- hosts: all\n  collections: [ns.second]\n  roles: [notify]\n")).role_refs[0];
+    const first_ref = (try facts_mod.extract(a, play_first,
+        \\- hosts: all
+        \\  collections: [ns.first]
+        \\  roles: [notify]
+        \\
+    )).role_refs[0];
+    const second_ref = (try facts_mod.extract(a, play_second,
+        \\- hosts: all
+        \\  collections: [ns.second]
+        \\  roles: [notify]
+        \\
+    )).role_refs[0];
     const alias_ref = (try facts_mod.extract(a, play_alias, "- hosts: all\n  roles: [ns.first.notify]\n")).role_refs[0];
     const resolver = roles.Resolver{ .allocator = a, .collections_paths = &.{root}, .workspace_root = root };
     try testing.expect(roleRefResolvesTo(resolver, play_first, first_ref, first));

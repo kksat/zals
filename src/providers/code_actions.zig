@@ -1004,10 +1004,24 @@ test "no debug or extract action for any built-in import_playbook spelling" {
         const src = try std.fmt.allocPrint(a, "- {s}: \"{{{{ playbook_name }}}}\"\n  vars: {{x: 1}}\n", .{name});
         for ([_][]const u8{ "playbook_name", "x: 1" }) |at| {
             const off = std.mem.indexOf(u8, src, at).?;
-            const acts = try actions(a, src, "/p/site.yml", .{ .start = off, .end = off }, null, .{ .dir = "/p", .ext = ".yml", .exists = testExists });
+            const acts = try actions(
+                a,
+                src,
+                "/p/site.yml",
+                .{ .start = off, .end = off },
+                null,
+                .{ .dir = "/p", .ext = ".yml", .exists = testExists },
+            );
             try testing.expectEqual(@as(usize, 0), acts.len);
         }
-        const acts = try actions(a, src, "/p/site.yml", .{ .start = 0, .end = src.len }, null, .{ .dir = "/p", .ext = ".yml", .exists = testExists });
+        const acts = try actions(
+            a,
+            src,
+            "/p/site.yml",
+            .{ .start = 0, .end = src.len },
+            null,
+            .{ .dir = "/p", .ext = ".yml", .exists = testExists },
+        );
         try testing.expectEqual(@as(usize, 0), acts.len);
     }
 }
@@ -1393,7 +1407,18 @@ test "extract a whole block when the cursor is on the block level" {
     const acts = try extractRun(a, src, "/p/tasks/main.yml", "name: Outer", null);
     try testing.expectEqual(@as(usize, 2), acts.len);
     try testing.expectEqualStrings(
-        "---\n- name: Outer\n  block:\n    - name: Inner\n      ansible.builtin.debug:\n        msg: hi\n  rescue:\n    - name: Recover\n      ansible.builtin.debug:\n        msg: bye\n",
+        \\---
+        \\- name: Outer
+        \\  block:
+        \\    - name: Inner
+        \\      ansible.builtin.debug:
+        \\        msg: hi
+        \\  rescue:
+        \\    - name: Recover
+        \\      ansible.builtin.debug:
+        \\        msg: bye
+        \\
+    ,
         acts[0].create.?.text,
     );
 }
