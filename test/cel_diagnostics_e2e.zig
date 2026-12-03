@@ -369,7 +369,9 @@ test "stdio custom workspace rule trust, invalid-save deactivation, reload, and 
 
     try tmp.dir.writeFile(std.testing.io, .{
         .sub_path = "ws/rules/no_ping.cel",
-        .data = "zals.Rule{ id: \"custom/no-ping\", target: \"task\", severity: \"warning\", condition: bad_ident, message: \"x\" }",
+        .data =
+        \\zals.Rule{ id: "custom/no-ping", target: "task", severity: "warning", condition: bad_ident, message: "x" }
+        ,
     });
     try client.notify("textDocument/didSave", .{
         .textDocument = .{ .uri = rule_uri },

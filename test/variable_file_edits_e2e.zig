@@ -176,7 +176,11 @@ test "adding a vars load in an unsaved playbook makes a Compose file a Variable 
 }
 
 const callee_caller = m.cursor(field_play, "            <region_name>: passed-main-region");
-const callee_load = "- name: Unsaved callee load outside its conventional directories\n  include_vars: ../../../../../../playbooks/settings/receiver-values.yml\n";
+const callee_load =
+    \\- name: Unsaved callee load outside its conventional directories
+    \\  include_vars: ../../../../../../playbooks/settings/receiver-values.yml
+    \\
+;
 
 test "a callee load outside vars/ supplies a passed field implementation from the index" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);

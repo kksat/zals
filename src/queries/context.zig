@@ -671,7 +671,11 @@ test "symlinked opened folders overlay unsaved documents with resolved paths" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     try tmp.dir.createDirPath(std.testing.io, "workspace/.git");
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "workspace/site.yml", .data = "- hosts: all\n  vars: {disk_only: true}\n" });
+    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "workspace/site.yml", .data =
+        \\- hosts: all
+        \\  vars: {disk_only: true}
+        \\
+    });
     try tmp.dir.symLink(std.testing.io, "workspace", "linked", .{ .is_directory = true });
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();

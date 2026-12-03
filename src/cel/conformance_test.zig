@@ -95,7 +95,12 @@ test "rule conformance matrix positive and negative fixtures for every approved 
             },
             .good_overlays = &.{
                 .{ .path = "/ws/roles/demo/meta/main.yml", .bytes = "galaxy_info:\n  author: Jane\n" },
-                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes = "argument_specs:\n  main:\n    options: {}\n" },
+                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes =
+                \\argument_specs:
+                \\  main:
+                \\    options: {}
+                \\
+                },
             },
         },
         .{
@@ -114,31 +119,92 @@ test "rule conformance matrix positive and negative fixtures for every approved 
             .rule_id = "argument-specs[unknown-entry-keys]",
             .path = "/ws/roles/demo/meta/argument_specs.yml",
             .bad = "argument_specs:\n  main:\n    short_description: Demo\n    unknown_key: oops\n    options: {}\n",
-            .good = "argument_specs:\n  main:\n    short_description: Demo\n    description: Valid.\n    author: Jane Doe\n    options: {}\n",
+            .good =
+            \\argument_specs:
+            \\  main:
+            \\    short_description: Demo
+            \\    description: Valid.
+            \\    author: Jane Doe
+            \\    options: {}
+            \\
+            ,
         },
         .{
             .rule_id = "argument-specs[unknown-option-keys]",
             .path = "/ws/roles/demo/meta/argument_specs.yml",
-            .bad = "argument_specs:\n  main:\n    options:\n      conf:\n        type: dict\n        options:\n          mode:\n            tpyo_key: oops\n",
-            .good = "argument_specs:\n  main:\n    options:\n      conf:\n        type: dict\n        options:\n          mode:\n            type: str\n            choices: [a, b]\n",
+            .bad =
+            \\argument_specs:
+            \\  main:
+            \\    options:
+            \\      conf:
+            \\        type: dict
+            \\        options:
+            \\          mode:
+            \\            tpyo_key: oops
+            \\
+            ,
+            .good =
+            \\argument_specs:
+            \\  main:
+            \\    options:
+            \\      conf:
+            \\        type: dict
+            \\        options:
+            \\          mode:
+            \\            type: str
+            \\            choices: [a, b]
+            \\
+            ,
         },
         .{
             .rule_id = "argument-specs[default-and-required]",
             .path = "/ws/roles/demo/meta/argument_specs.yml",
-            .bad = "argument_specs:\n  main:\n    options:\n      conflict:\n        type: str\n        default: present\n        required: true\n",
-            .good = "argument_specs:\n  main:\n    options:\n      ok:\n        type: str\n        default: present\n        required: false\n",
+            .bad =
+            \\argument_specs:
+            \\  main:
+            \\    options:
+            \\      conflict:
+            \\        type: str
+            \\        default: present
+            \\        required: true
+            \\
+            ,
+            .good =
+            \\argument_specs:
+            \\  main:
+            \\    options:
+            \\      ok:
+            \\        type: str
+            \\        default: present
+            \\        required: false
+            \\
+            ,
         },
         .{
             .rule_id = "argument-specs[secret-no-log]",
             .path = "/ws/roles/demo/meta/argument_specs.yml",
             .bad = "argument_specs:\n  main:\n    options:\n      demo_password:\n        type: str\n",
-            .good = "argument_specs:\n  main:\n    options:\n      demo_password:\n        type: str\n        no_log: true\n",
+            .good =
+            \\argument_specs:
+            \\  main:
+            \\    options:
+            \\      demo_password:
+            \\        type: str
+            \\        no_log: true
+            \\
+            ,
         },
         .{
             .rule_id = "argument-specs[markup-fqcn]",
             .path = "/ws/roles/demo/meta/argument_specs.yml",
             .bad = "argument_specs:\n  main:\n    description: Broken M(copy) reference.\n    options: {}\n",
-            .good = "argument_specs:\n  main:\n    description: Uses M(ansible.builtin.copy) and C(code).\n    options: {}\n",
+            .good =
+            \\argument_specs:
+            \\  main:
+            \\    description: Uses M(ansible.builtin.copy) and C(code).
+            \\    options: {}
+            \\
+            ,
         },
         .{
             .rule_id = "argument-specs[defaults-extra-entry-point]",
@@ -146,11 +212,23 @@ test "rule conformance matrix positive and negative fixtures for every approved 
             .bad = "extra_var: 1\n",
             .good = "extra_var: 1\n",
             .bad_overlays = &.{
-                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes = "argument_specs:\n  main:\n    options: {}\n" },
+                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes =
+                \\argument_specs:
+                \\  main:
+                \\    options: {}
+                \\
+                },
                 .{ .path = "/ws/roles/demo/defaults/extra.yml", .bytes = "extra_var: 1\n" },
             },
             .good_overlays = &.{
-                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes = "argument_specs:\n  extra:\n    options:\n      extra_var:\n        type: int\n" },
+                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes =
+                \\argument_specs:
+                \\  extra:
+                \\    options:
+                \\      extra_var:
+                \\        type: int
+                \\
+                },
                 .{ .path = "/ws/roles/demo/defaults/extra.yml", .bytes = "extra_var: 1\n" },
             },
         },
@@ -160,11 +238,25 @@ test "rule conformance matrix positive and negative fixtures for every approved 
             .bad = "undocumented_var: 1\n",
             .good = "port: 80\n",
             .bad_overlays = &.{
-                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes = "argument_specs:\n  main:\n    options:\n      port:\n        type: int\n" },
+                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes =
+                \\argument_specs:
+                \\  main:
+                \\    options:
+                \\      port:
+                \\        type: int
+                \\
+                },
                 .{ .path = "/ws/roles/demo/defaults/main.yml", .bytes = "undocumented_var: 1\n" },
             },
             .good_overlays = &.{
-                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes = "argument_specs:\n  main:\n    options:\n      port:\n        type: int\n" },
+                .{ .path = "/ws/roles/demo/meta/argument_specs.yml", .bytes =
+                \\argument_specs:
+                \\  main:
+                \\    options:
+                \\      port:
+                \\        type: int
+                \\
+                },
                 .{ .path = "/ws/roles/demo/defaults/main.yml", .bytes = "port: 80\n" },
             },
         },
@@ -220,8 +312,26 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         .{
             .rule_id = "argument-specs[default-template-mismatch]",
             .path = "/ws/roles/demo/meta/argument_specs.yml",
-            .bad = "argument_specs:\n  main:\n    options:\n      cfg:\n        type: dict\n        default:\n          host: localhost\n",
-            .good = "argument_specs:\n  main:\n    options:\n      cfg:\n        type: dict\n        default:\n          host: \"{{ ansible_host }}\"\n",
+            .bad =
+            \\argument_specs:
+            \\  main:
+            \\    options:
+            \\      cfg:
+            \\        type: dict
+            \\        default:
+            \\          host: localhost
+            \\
+            ,
+            .good =
+            \\argument_specs:
+            \\  main:
+            \\    options:
+            \\      cfg:
+            \\        type: dict
+            \\        default:
+            \\          host: "{{ ansible_host }}"
+            \\
+            ,
             .bad_overlays = &.{
                 .{ .path = "/ws/roles/demo/defaults/main.yml", .bytes = "cfg:\n  host: \"{{ ansible_host }}\"\n" },
             },
@@ -231,18 +341,70 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "avoid-implicit",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: bad copy\n      ansible.builtin.copy:\n        dest: /tmp/a\n        mode: '0644'\n        content: 123\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: good copy\n      ansible.builtin.copy:\n        dest: /tmp/a\n        mode: '0644'\n        content: '123'\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: bad copy
+            \\      ansible.builtin.copy:
+            \\        dest: /tmp/a
+            \\        mode: '0644'
+            \\        content: 123
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: good copy
+            \\      ansible.builtin.copy:
+            \\        dest: /tmp/a
+            \\        mode: '0644'
+            \\        content: '123'
+            \\
+            ,
         },
         .{
             .rule_id = "command-instead-of-module",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: clone\n      ansible.builtin.command: git clone https://example.com/a.git\n      changed_when: false\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: status\n      ansible.builtin.command: git status\n      changed_when: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: clone
+            \\      ansible.builtin.command: git clone https://example.com/a.git
+            \\      changed_when: false
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: status
+            \\      ansible.builtin.command: git status
+            \\      changed_when: false
+            \\
+            ,
         },
         .{
             .rule_id = "command-instead-of-shell",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: plain echo\n      ansible.builtin.shell: echo hello\n      changed_when: false\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: redirected\n      ansible.builtin.shell: echo hello > /tmp/out\n      changed_when: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: plain echo
+            \\      ansible.builtin.shell: echo hello
+            \\      changed_when: false
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: redirected
+            \\      ansible.builtin.shell: echo hello > /tmp/out
+            \\      changed_when: false
+            \\
+            ,
         },
         .{
             .rule_id = "complexity[play]",
@@ -259,7 +421,16 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "complexity[tasks]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t1\n      ansible.builtin.ping:\n    - name: t2\n      ansible.builtin.ping:\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t1
+            \\      ansible.builtin.ping:
+            \\    - name: t2
+            \\      ansible.builtin.ping:
+            \\
+            ,
             .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t1\n      ansible.builtin.ping:\n",
             .bad_options = &.{.{
                 .rule_id = "complexity",
@@ -272,28 +443,96 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "complexity[nesting]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - block:\n        - block:\n            - block:\n                - name: deep\n                  ansible.builtin.ping:\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - block:\n        - name: shallow\n          ansible.builtin.ping:\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - block:
+            \\        - block:
+            \\            - block:
+            \\                - name: deep
+            \\                  ansible.builtin.ping:
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - block:
+            \\        - name: shallow
+            \\          ansible.builtin.ping:
+            \\
+            ,
         },
         .{
             .rule_id = "deprecated-bare-vars",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: loop bare\n      ansible.builtin.debug:\n        msg: '{{ item }}'\n      with_items: my_list\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: loop templated\n      ansible.builtin.debug:\n        msg: '{{ item }}'\n      with_items: '{{ my_list }}'\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: loop bare
+            \\      ansible.builtin.debug:
+            \\        msg: '{{ item }}'
+            \\      with_items: my_list
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: loop templated
+            \\      ansible.builtin.debug:
+            \\        msg: '{{ item }}'
+            \\      with_items: '{{ my_list }}'
+            \\
+            ,
         },
         .{
             .rule_id = "deprecated-local-action",
             .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: local\n      local_action: ansible.builtin.ping\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: delegated\n      ansible.builtin.ping:\n      delegate_to: localhost\n",
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: delegated
+            \\      ansible.builtin.ping:
+            \\      delegate_to: localhost
+            \\
+            ,
         },
         .{
             .rule_id = "deprecated-module",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: old ec2\n      ec2:\n        instance_type: t2.micro\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: old ec2
+            \\      ec2:
+            \\        instance_type: t2.micro
+            \\
+            ,
             .good = "- name: p\n  hosts: all\n  tasks:\n    - name: ping\n      ansible.builtin.ping:\n",
         },
         .{
             .rule_id = "empty-string-compare",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: cmp\n      ansible.builtin.ping:\n      when: my_var == \"\"\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: cmp\n      ansible.builtin.ping:\n      when: my_var | length == 0\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: cmp
+            \\      ansible.builtin.ping:
+            \\      when: my_var == ""
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: cmp
+            \\      ansible.builtin.ping:
+            \\      when: my_var | length == 0
+            \\
+            ,
         },
         .{
             .rule_id = "fqcn[keyword]",
@@ -303,71 +542,242 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         .{
             .rule_id = "galaxy-version-incorrect",
             .path = "/ws/galaxy.yml",
-            .bad = "namespace: acme\nname: demo\nversion: '0.1.0'\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\n",
+            .bad =
+            \\namespace: acme
+            \\name: demo
+            \\version: '0.1.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[tags]",
             .path = "/ws/galaxy.yml",
             .bad = "namespace: acme\nname: demo\nversion: '1.0.0'\nrepository: https://example.com\nlicense: [MIT]\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\n",
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[tags-format]",
             .path = "/ws/galaxy.yml",
-            .bad = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [Bad-Tag]\nrepository: https://example.com\nlicense: [MIT]\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [good_tag]\nrepository: https://example.com\nlicense: [MIT]\n",
+            .bad =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [Bad-Tag]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [good_tag]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[tags-length]",
             .path = "/ws/galaxy.yml",
-            .bad = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [a]\nrepository: https://example.com\nlicense: [MIT]\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [ab]\nrepository: https://example.com\nlicense: [MIT]\n",
+            .bad =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [a]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [ab]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[tags-count]",
             .path = "/ws/galaxy.yml",
-            .bad = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21]\nrepository: https://example.com\nlicense: [MIT]\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [t1, t2]\nrepository: https://example.com\nlicense: [MIT]\n",
+            .bad =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [t1, t2]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[version-missing]",
             .path = "/ws/galaxy.yml",
             .bad = "namespace: acme\nname: demo\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\n",
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[invalid-dependency-version]",
             .path = "/ws/galaxy.yml",
-            .bad = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\ndependencies:\n  ansible.posix: '   '\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\ndependencies:\n  ansible.posix: '>=1.0.0'\n",
+            .bad =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\dependencies:
+            \\  ansible.posix: '   '
+            \\
+            ,
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\dependencies:
+            \\  ansible.posix: '>=1.0.0'
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[no-repository]",
             .path = "/ws/galaxy.yml",
             .bad = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nlicense: [MIT]\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\nlicense: [MIT]\n",
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license: [MIT]
+            \\
+            ,
         },
         .{
             .rule_id = "galaxy[no-license]",
             .path = "/ws/galaxy.yml",
             .bad = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\n",
-            .good = "namespace: acme\nname: demo\nversion: '1.0.0'\ntags: [linux]\nrepository: https://example.com\nlicense_file: LICENSE\n",
+            .good =
+            \\namespace: acme
+            \\name: demo
+            \\version: '1.0.0'
+            \\tags: [linux]
+            \\repository: https://example.com
+            \\license_file: LICENSE
+            \\
+            ,
         },
         .{
             .rule_id = "ignore-errors",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: risky\n      ansible.builtin.ping:\n      ignore_errors: true\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: registered\n      ansible.builtin.ping:\n      ignore_errors: true\n      register: res\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: risky
+            \\      ansible.builtin.ping:
+            \\      ignore_errors: true
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: registered
+            \\      ansible.builtin.ping:
+            \\      ignore_errors: true
+            \\      register: res
+            \\
+            ,
         },
         .{
             .rule_id = "inline-env-var",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: env\n      ansible.builtin.command: FOO=1 echo hi\n      changed_when: false\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: env\n      ansible.builtin.command: echo hi\n      environment:\n        FOO: '1'\n      changed_when: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: env
+            \\      ansible.builtin.command: FOO=1 echo hi
+            \\      changed_when: false
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: env
+            \\      ansible.builtin.command: echo hi
+            \\      environment:
+            \\        FOO: '1'
+            \\      changed_when: false
+            \\
+            ,
         },
         .{
             .rule_id = "jinja-template-extension",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: tpl\n      ansible.builtin.template:\n        src: app.conf\n        dest: /etc/app.conf\n        mode: '0644'\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: tpl\n      ansible.builtin.template:\n        src: app.conf.j2\n        dest: /etc/app.conf\n        mode: '0644'\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: tpl
+            \\      ansible.builtin.template:
+            \\        src: app.conf
+            \\        dest: /etc/app.conf
+            \\        mode: '0644'
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: tpl
+            \\      ansible.builtin.template:
+            \\        src: app.conf.j2
+            \\        dest: /etc/app.conf
+            \\        mode: '0644'
+            \\
+            ,
         },
         .{
             .rule_id = "key-order[play]",
@@ -381,18 +791,73 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "latest[git]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: git head\n      ansible.builtin.git:\n        repo: https://example.com/r.git\n        dest: /tmp/r\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: git pinned\n      ansible.builtin.git:\n        repo: https://example.com/r.git\n        dest: /tmp/r\n        version: v1.2.3\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: git head
+            \\      ansible.builtin.git:
+            \\        repo: https://example.com/r.git
+            \\        dest: /tmp/r
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: git pinned
+            \\      ansible.builtin.git:
+            \\        repo: https://example.com/r.git
+            \\        dest: /tmp/r
+            \\        version: v1.2.3
+            \\
+            ,
         },
         .{
             .rule_id = "latest[hg]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: hg tip\n      community.general.hg:\n        repo: https://example.com/r\n        dest: /tmp/r\n        revision: tip\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: hg pinned\n      hg:\n        repo: https://example.com/r\n        dest: /tmp/r\n        revision: 1234abcd\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: hg tip
+            \\      community.general.hg:
+            \\        repo: https://example.com/r
+            \\        dest: /tmp/r
+            \\        revision: tip
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: hg pinned
+            \\      hg:
+            \\        repo: https://example.com/r
+            \\        dest: /tmp/r
+            \\        revision: 1234abcd
+            \\
+            ,
         },
         .{
             .rule_id = "literal-compare",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: lit\n      ansible.builtin.ping:\n      when: flag == true\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: lit\n      ansible.builtin.ping:\n      when: flag | bool\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: lit
+            \\      ansible.builtin.ping:
+            \\      when: flag == true
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: lit
+            \\      ansible.builtin.ping:
+            \\      when: flag | bool
+            \\
+            ,
         },
         .{
             .rule_id = "meta-incorrect",
@@ -409,8 +874,28 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         .{
             .rule_id = "meta-video-links",
             .path = "/ws/roles/demo/meta/main.yml",
-            .bad = "galaxy_info:\n  author: Alice\n  description: real\n  license: MIT\n  galaxy_tags: [web]\n  video_links:\n    - url: https://example.com/bad\n      title: bad\n",
-            .good = "galaxy_info:\n  author: Alice\n  description: real\n  license: MIT\n  galaxy_tags: [web]\n  video_links:\n    - url: https://www.youtube.com/watch?v=abc123\n      title: demo\n",
+            .bad =
+            \\galaxy_info:
+            \\  author: Alice
+            \\  description: real
+            \\  license: MIT
+            \\  galaxy_tags: [web]
+            \\  video_links:
+            \\    - url: https://example.com/bad
+            \\      title: bad
+            \\
+            ,
+            .good =
+            \\galaxy_info:
+            \\  author: Alice
+            \\  description: real
+            \\  license: MIT
+            \\  galaxy_tags: [web]
+            \\  video_links:
+            \\    - url: https://www.youtube.com/watch?v=abc123
+            \\      title: demo
+            \\
+            ,
         },
         .{
             .rule_id = "name[play]",
@@ -424,8 +909,26 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "name[unique]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: same\n      ansible.builtin.ping:\n    - name: same\n      ansible.builtin.ping:\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: first\n      ansible.builtin.ping:\n    - name: second\n      ansible.builtin.ping:\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: same
+            \\      ansible.builtin.ping:
+            \\    - name: same
+            \\      ansible.builtin.ping:
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: first
+            \\      ansible.builtin.ping:
+            \\    - name: second
+            \\      ansible.builtin.ping:
+            \\
+            ,
         },
         .{
             .rule_id = "name[template]",
@@ -435,62 +938,251 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         .{
             .rule_id = "no-changed-when",
             .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: run\n      ansible.builtin.command: echo hi\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: run\n      ansible.builtin.command: echo hi\n      changed_when: false\n",
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: run
+            \\      ansible.builtin.command: echo hi
+            \\      changed_when: false
+            \\
+            ,
         },
         .{
             .rule_id = "no-free-form",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: free form copy\n      ansible.builtin.copy: src=a dest=b mode=0644\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: mapping copy\n      ansible.builtin.copy:\n        src: a\n        dest: b\n        mode: '0644'\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: free form copy
+            \\      ansible.builtin.copy: src=a dest=b mode=0644
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: mapping copy
+            \\      ansible.builtin.copy:
+            \\        src: a
+            \\        dest: b
+            \\        mode: '0644'
+            \\
+            ,
         },
         .{
             .rule_id = "no-free-form[raw]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: raw kv\n      ansible.builtin.raw: echo hi executable=/bin/bash\n      changed_when: false\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: raw clean\n      ansible.builtin.raw: echo hi\n      changed_when: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: raw kv
+            \\      ansible.builtin.raw: echo hi executable=/bin/bash
+            \\      changed_when: false
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: raw clean
+            \\      ansible.builtin.raw: echo hi
+            \\      changed_when: false
+            \\
+            ,
         },
         .{
             .rule_id = "no-free-form[raw-non-string]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: raw map\n      ansible.builtin.raw:\n        cmd: echo hi\n      changed_when: false\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: raw str\n      ansible.builtin.raw: echo hi\n      changed_when: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: raw map
+            \\      ansible.builtin.raw:
+            \\        cmd: echo hi
+            \\      changed_when: false
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: raw str
+            \\      ansible.builtin.raw: echo hi
+            \\      changed_when: false
+            \\
+            ,
         },
         .{
             .rule_id = "no-handler",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: reload\n      ansible.builtin.ping:\n      when: res.changed\n",
-            .good = "- name: p\n  hosts: all\n  handlers:\n    - name: reload\n      ansible.builtin.ping:\n      when: res.changed\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: reload
+            \\      ansible.builtin.ping:
+            \\      when: res.changed
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  handlers:
+            \\    - name: reload
+            \\      ansible.builtin.ping:
+            \\      when: res.changed
+            \\
+            ,
         },
         .{
             .rule_id = "no-jinja-when",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: templated when\n      ansible.builtin.ping:\n      when: '{{ ready }}'\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: plain when\n      ansible.builtin.ping:\n      when: ready\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: templated when
+            \\      ansible.builtin.ping:
+            \\      when: '{{ ready }}'
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: plain when
+            \\      ansible.builtin.ping:
+            \\      when: ready
+            \\
+            ,
         },
         .{
             .rule_id = "no-log-password",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: user pass\n      ansible.builtin.user:\n        name: bob\n        password: secret\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: user pass\n      ansible.builtin.user:\n        name: bob\n        password: secret\n      no_log: true\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: user pass
+            \\      ansible.builtin.user:
+            \\        name: bob
+            \\        password: secret
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: user pass
+            \\      ansible.builtin.user:
+            \\        name: bob
+            \\        password: secret
+            \\      no_log: true
+            \\
+            ,
         },
         .{
             .rule_id = "no-prompting",
             .bad = "- name: p\n  hosts: all\n  vars_prompt:\n    - name: pw\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: timed pause\n      ansible.builtin.pause:\n        seconds: 5\n",
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: timed pause
+            \\      ansible.builtin.pause:
+            \\        seconds: 5
+            \\
+            ,
         },
         .{
             .rule_id = "no-relative-paths",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: rel copy\n      ansible.builtin.copy:\n        src: ../files/a\n        dest: /tmp/a\n        mode: '0644'\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: clean copy\n      ansible.builtin.copy:\n        src: files/a\n        dest: /tmp/a\n        mode: '0644'\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: rel copy
+            \\      ansible.builtin.copy:
+            \\        src: ../files/a
+            \\        dest: /tmp/a
+            \\        mode: '0644'
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: clean copy
+            \\      ansible.builtin.copy:
+            \\        src: files/a
+            \\        dest: /tmp/a
+            \\        mode: '0644'
+            \\
+            ,
         },
         .{
             .rule_id = "no-same-owner",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: sync\n      synchronize:\n        src: /a\n        dest: /b\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: sync\n      synchronize:\n        src: /a\n        dest: /b\n        owner: false\n        group: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: sync
+            \\      synchronize:
+            \\        src: /a
+            \\        dest: /b
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: sync
+            \\      synchronize:
+            \\        src: /a
+            \\        dest: /b
+            \\        owner: false
+            \\        group: false
+            \\
+            ,
         },
         .{
             .rule_id = "no-tabs",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: tabbed\n      ansible.builtin.debug:\n        msg: \"a\\tb\"\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: spaced\n      ansible.builtin.debug:\n        msg: \"a b\"\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: tabbed
+            \\      ansible.builtin.debug:
+            \\        msg: "a\tb"
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: spaced
+            \\      ansible.builtin.debug:
+            \\        msg: "a b"
+            \\
+            ,
         },
         .{
             .rule_id = "only-builtins",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: ufw\n      community.general.ufw:\n        state: enabled\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: ufw allowed\n      community.general.ufw:\n        state: enabled\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: ufw
+            \\      community.general.ufw:
+            \\        state: enabled
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: ufw allowed
+            \\      community.general.ufw:
+            \\        state: enabled
+            \\
+            ,
             .good_options = &.{.{
                 .rule_id = "only-builtins",
                 .entries = &.{.{ .key = "allow_list", .value = .{ .string_list_v = &.{"community.general.ufw"} } }},
@@ -498,8 +1190,26 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "package-latest",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: install pkg\n      ansible.builtin.apt:\n        name: curl\n        state: latest\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: install pkg\n      ansible.builtin.apt:\n        name: curl\n        state: present\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: install pkg
+            \\      ansible.builtin.apt:
+            \\        name: curl
+            \\        state: latest
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: install pkg
+            \\      ansible.builtin.apt:
+            \\        name: curl
+            \\        state: present
+            \\
+            ,
         },
         .{
             .rule_id = "partial-become[play]",
@@ -508,8 +1218,25 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "partial-become[task]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n      become_user: root\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n      become: true\n      become_user: root\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.ping:
+            \\      become_user: root
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.ping:
+            \\      become: true
+            \\      become_user: root
+            \\
+            ,
         },
         .{
             .rule_id = "playbook-extension",
@@ -519,13 +1246,48 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "risky-file-permissions",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: copy no mode\n      ansible.builtin.copy:\n        src: a\n        dest: /tmp/a\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: copy with mode\n      ansible.builtin.copy:\n        src: a\n        dest: /tmp/a\n        mode: '0644'\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: copy no mode
+            \\      ansible.builtin.copy:
+            \\        src: a
+            \\        dest: /tmp/a
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: copy with mode
+            \\      ansible.builtin.copy:
+            \\        src: a
+            \\        dest: /tmp/a
+            \\        mode: '0644'
+            \\
+            ,
         },
         .{
             .rule_id = "risky-shell-pipe",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: piped\n      ansible.builtin.shell: cat /etc/hosts | grep localhost\n      changed_when: false\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: piped safe\n      ansible.builtin.shell: set -o pipefail && cat /etc/hosts | grep localhost\n      changed_when: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: piped
+            \\      ansible.builtin.shell: cat /etc/hosts | grep localhost
+            \\      changed_when: false
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: piped safe
+            \\      ansible.builtin.shell: set -o pipefail && cat /etc/hosts | grep localhost
+            \\      changed_when: false
+            \\
+            ,
         },
         .{
             .rule_id = "role-name[path]",
@@ -539,13 +1301,47 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "run-once[task]",
-            .bad = "- name: p\n  hosts: all\n  strategy: free\n  tasks:\n    - name: once\n      ansible.builtin.ping:\n      run_once: true\n",
-            .good = "- name: p\n  hosts: all\n  strategy: linear\n  tasks:\n    - name: once\n      ansible.builtin.ping:\n      run_once: true\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  strategy: free
+            \\  tasks:
+            \\    - name: once
+            \\      ansible.builtin.ping:
+            \\      run_once: true
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  strategy: linear
+            \\  tasks:
+            \\    - name: once
+            \\      ansible.builtin.ping:
+            \\      run_once: true
+            \\
+            ,
         },
         .{
             .rule_id = "schema[moves]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: old sudo\n      ansible.builtin.ping:\n      sudo: true\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: become\n      ansible.builtin.ping:\n      become: true\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: old sudo
+            \\      ansible.builtin.ping:
+            \\      sudo: true
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: become
+            \\      ansible.builtin.ping:
+            \\      become: true
+            \\
+            ,
         },
         .{
             .rule_id = "var-naming[non-string]",
@@ -573,37 +1369,131 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         .{
             .rule_id = "action-missing-module",
             .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: a\n      local_action:\n        src: a\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: a\n      local_action:\n        module: ansible.builtin.copy\n        src: a\n",
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: a
+            \\      local_action:
+            \\        module: ansible.builtin.copy
+            \\        src: a
+            \\
+            ,
         },
         .{
             .rule_id = "action-value-type",
             .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.package: 22\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.package:\n        name: curl\n        state: present\n",
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.package:
+            \\        name: curl
+            \\        state: present
+            \\
+            ,
         },
         .{
             .rule_id = "task-keyword-in-args",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.pip:\n        name: curl\n        check_mode: true\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.pip:\n        name: curl\n      check_mode: true\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.pip:
+            \\        name: curl
+            \\        check_mode: true
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.pip:
+            \\        name: curl
+            \\      check_mode: true
+            \\
+            ,
         },
         .{
             .rule_id = "static-obsolete",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.include_tasks: f.yml\n      static: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.include_tasks: f.yml
+            \\      static: false
+            \\
+            ,
             .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.include_tasks: f.yml\n",
         },
         .{
             .rule_id = "with-items",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.debug:\n        msg: hi\n      with_items: [1, 2]\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.debug:\n        msg: hi\n      loop: [1, 2]\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.debug:
+            \\        msg: hi
+            \\      with_items: [1, 2]
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.debug:
+            \\        msg: hi
+            \\      loop: [1, 2]
+            \\
+            ,
         },
         .{
             .rule_id = "debugger[task]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      debugger: on_failed\n      ansible.builtin.ping:\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      debugger: never\n      ansible.builtin.ping:\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      debugger: on_failed
+            \\      ansible.builtin.ping:
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      debugger: never
+            \\      ansible.builtin.ping:
+            \\
+            ,
         },
         .{
             .rule_id = "debugger[play]",
-            .bad = "- name: p\n  hosts: all\n  debugger: on_failed\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n",
-            .good = "- name: p\n  hosts: all\n  debugger: never\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  debugger: on_failed
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.ping:
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  debugger: never
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.ping:
+            \\
+            ,
         },
         .{
             .rule_id = "debug-module",
@@ -612,13 +1502,39 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "debug-var-type",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.debug:\n        var:\n          - bad\n          - good\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.debug:\n        var: test_list\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.debug:
+            \\        var:
+            \\          - bad
+            \\          - good
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.debug:
+            \\        var: test_list
+            \\
+            ,
         },
         .{
             .rule_id = "set-fact-empty",
             .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.set_fact:\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.set_fact:\n        my_fact: my_value\n",
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.set_fact:
+            \\        my_fact: my_value
+            \\
+            ,
         },
         .{
             .rule_id = "meta-module-params",
@@ -628,17 +1544,67 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         .{
             .rule_id = "include-inline-params",
             .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.include_tasks: f.yml a=b\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.include_tasks:\n        file: f.yml\n",
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.include_tasks:
+            \\        file: f.yml
+            \\
+            ,
         },
         .{
             .rule_id = "vars-syntax",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.add_host:\n        name: \"{{ item }}\"\n      vars:\n        flash_hosts = [\"test_01\", \"test_02\"]\n      loop: \"{{ flash_hosts }}\"\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.add_host:\n        name: \"{{ item }}\"\n      vars:\n        flash_hosts:\n          - test_01\n          - test_02\n      loop: \"{{ flash_hosts }}\"\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.add_host:
+            \\        name: "{{ item }}"
+            \\      vars:
+            \\        flash_hosts = ["test_01", "test_02"]
+            \\      loop: "{{ flash_hosts }}"
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.add_host:
+            \\        name: "{{ item }}"
+            \\      vars:
+            \\        flash_hosts:
+            \\          - test_01
+            \\          - test_02
+            \\      loop: "{{ flash_hosts }}"
+            \\
+            ,
         },
         .{
             .rule_id = "vars-list-deprecated",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n      vars:\n        - dir_loc: /etc/motd\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n      vars:\n        dir_loc: /etc/motd\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.ping:
+            \\      vars:
+            \\        - dir_loc: /etc/motd
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.ping:
+            \\      vars:
+            \\        dir_loc: /etc/motd
+            \\
+            ,
         },
         .{
             .rule_id = "hosts-missing",
@@ -662,13 +1628,40 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "mixed-roles-tasks",
-            .bad = "- name: p\n  hosts: all\n  roles:\n    - web\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  roles:
+            \\    - web
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.ping:
+            \\
+            ,
             .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.ping:\n",
         },
         .{
             .rule_id = "hardcoded-secret[task]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.uri:\n        url: https://x\n        password: hardcoded\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.uri:\n        url: https://x\n        password: \"{{ vault_pw }}\"\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.uri:
+            \\        url: https://x
+            \\        password: hardcoded
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.uri:
+            \\        url: https://x
+            \\        password: "{{ vault_pw }}"
+            \\
+            ,
         },
         .{
             .rule_id = "hardcoded-secret[variable]",
@@ -678,33 +1671,139 @@ test "rule conformance matrix positive and negative fixtures for every approved 
         },
         .{
             .rule_id = "jinja-leading-space",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: \" {{ path }}\"\n        mode: '0644'\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: \"{{ path }}\"\n        mode: '0644'\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: " {{ path }}"
+            \\        mode: '0644'
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: "{{ path }}"
+            \\        mode: '0644'
+            \\
+            ,
         },
         .{
             .rule_id = "jinja-spacing",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.debug:\n        msg: \"{{x}}\"\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.debug:\n        msg: \"{{ x }}\"\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.debug:
+            \\        msg: "{{x}}"
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.debug:
+            \\        msg: "{{ x }}"
+            \\
+            ,
         },
         .{
             .rule_id = "mode[format]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: /etc/file.txt\n        mode: \"44\"\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: /etc/file.txt\n        mode: \"0644\"\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: /etc/file.txt
+            \\        mode: "44"
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: /etc/file.txt
+            \\        mode: "0644"
+            \\
+            ,
         },
         .{
             .rule_id = "mode[variables]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: /etc/file.txt\n        mode: \"{{ mode }}\"\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: /etc/file.txt\n        mode: \"0644\"\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: /etc/file.txt
+            \\        mode: "{{ mode }}"
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: /etc/file.txt
+            \\        mode: "0644"
+            \\
+            ,
         },
         .{
             .rule_id = "mode[decimal]",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: /etc/file.txt\n        mode: 511\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.file:\n        path: /etc/file.txt\n        mode: 0777\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: /etc/file.txt
+            \\        mode: 511
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.file:
+            \\        path: /etc/file.txt
+            \\        mode: 0777
+            \\
+            ,
         },
         .{
             .rule_id = "inline-shell-params",
-            .bad = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.shell: echo hi executable=/bin/bash\n      changed_when: false\n",
-            .good = "- name: p\n  hosts: all\n  tasks:\n    - name: t\n      ansible.builtin.shell:\n        cmd: echo hi\n        executable: /bin/bash\n      changed_when: false\n",
+            .bad =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.shell: echo hi executable=/bin/bash
+            \\      changed_when: false
+            \\
+            ,
+            .good =
+            \\- name: p
+            \\  hosts: all
+            \\  tasks:
+            \\    - name: t
+            \\      ansible.builtin.shell:
+            \\        cmd: echo hi
+            \\        executable: /bin/bash
+            \\      changed_when: false
+            \\
+            ,
         },
     };
 

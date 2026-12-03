@@ -30,7 +30,9 @@ test "stdio navigation returns absolute file URIs for relative collection enviro
     try checkNavigation(.{
         .snippet = "- role: <uri_paths.dependency.collection_demo>",
         .definition = "collection-path/ansible_collections/uri_paths/dependency/roles/collection_demo/meta/main.yml",
-        .implementation = "collection-path/ansible_collections/uri_paths/dependency/roles/collection_demo/tasks/main.yml",
+        .implementation =
+        \\collection-path/ansible_collections/uri_paths/dependency/roles/collection_demo/tasks/main.yml
+        ,
     });
 }
 

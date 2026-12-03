@@ -439,7 +439,9 @@ test "duplicate custom rule id is rejected and invalid rule is isolated" {
     });
     try tmp.dir.writeFile(std.testing.io, .{
         .sub_path = "broken.cel",
-        .data = "zals.Rule{ id: \"custom/broken\", target: \"task\", severity: \"error\", condition: ???, message: \"x\" }",
+        .data =
+        \\zals.Rule{ id: "custom/broken", target: "task", severity: "error", condition: ???, message: "x" }
+        ,
     });
     const dup_path = try tmp.dir.realPathFileAlloc(std.testing.io, "dup.cel", std.testing.allocator);
     defer std.testing.allocator.free(dup_path);

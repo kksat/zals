@@ -422,13 +422,17 @@ test "stdio keyword-like data members share their dot, subscript, and binding-ke
 }
 
 const delimiter_reads: []const m.ExpectedLocation = &.{
-    m.span(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field> }}"),
+    m.span(tasks,
+        \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field> }}
+    ),
     m.span(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
     m.span(tasks, "quoted-yaml {{ \"}} {{ phantom.delimiter_field }} {{ ghost_root }}\" ~ actual.<delimiter_field> }}"),
     m.span(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
 };
 const delimiters_with_definitions: []const m.ExpectedLocation = &.{
-    m.span(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field> }}"),
+    m.span(tasks,
+        \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field> }}
+    ),
     m.span(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
     m.span(tasks, "quoted-yaml {{ \"}} {{ phantom.delimiter_field }} {{ ghost_root }}\" ~ actual.<delimiter_field> }}"),
     m.span(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
@@ -444,7 +448,9 @@ const fallback_with_definitions: []const m.ExpectedLocation = &.{
     m.span(defaults, "  <fallback_field>: still-scanned"),
 };
 const delimiter_root_reads: []const m.ExpectedLocation = &.{
-    m.span(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field }}"),
+    m.span(tasks,
+        \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field }}
+    ),
     m.span(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
     m.span(tasks, "quoted-yaml {{ \"}} {{ phantom.delimiter_field }} {{ ghost_root }}\" ~ <actual>.delimiter_field }}"),
     m.span(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
@@ -452,7 +458,9 @@ const delimiter_root_reads: []const m.ExpectedLocation = &.{
     m.span(tasks, "unterminated-statement {% if <actual>.fallback_field"),
 };
 const delimiter_roots_with_definitions: []const m.ExpectedLocation = &.{
-    m.span(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field }}"),
+    m.span(tasks,
+        \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field }}
+    ),
     m.span(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
     m.span(tasks, "quoted-yaml {{ \"}} {{ phantom.delimiter_field }} {{ ghost_root }}\" ~ <actual>.delimiter_field }}"),
     m.span(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
@@ -466,7 +474,9 @@ test "stdio quoted closing delimiters preserve later fields and exclude literal 
     checkGroup(&.{
         m.cursor(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field> }}"),
         m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
-        m.cursor(tasks, "quoted-yaml {{ \"}} {{ phantom.delimiter_field }} {{ ghost_root }}\" ~ actual.<delimiter_field> }}"),
+        m.cursor(tasks,
+            \\quoted-yaml {{ "}} {{ phantom.delimiter_field }} {{ ghost_root }}" ~ actual.<delimiter_field> }}
+        ),
         m.cursor(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
         m.cursor(defaults, "  <delimiter_field>: present"),
     }, delimiter_reads, delimiters_with_definitions) catch {
@@ -482,7 +492,9 @@ test "stdio quoted closing delimiters preserve later fields and exclude literal 
     checkGroup(&.{
         m.cursor(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field }}"),
         m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
-        m.cursor(tasks, "quoted-yaml {{ \"}} {{ phantom.delimiter_field }} {{ ghost_root }}\" ~ <actual>.delimiter_field }}"),
+        m.cursor(tasks,
+            \\quoted-yaml {{ "}} {{ phantom.delimiter_field }} {{ ghost_root }}" ~ <actual>.delimiter_field }}
+        ),
         m.cursor(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
         m.cursor(tasks, "unterminated-interpolation {{ <actual>.fallback_field"),
         m.cursor(tasks, "unterminated-statement {% if <actual>.fallback_field"),
@@ -494,15 +506,21 @@ test "stdio quoted closing delimiters preserve later fields and exclude literal 
         m.cursor(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.<delimiter_field>"),
         m.cursor(tasks, "🛰 quoted-interpolation {{ '}} {{ <phantom>.delimiter_field"),
         m.cursor(tasks, "🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ <ghost_root>"),
-        m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.<delimiter_field>"),
-        m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = <phantom>.delimiter_field"),
+        m.cursor(tasks,
+            \\quoted-statement {% set saved_value = "say \"%}\" {% set bogus = phantom.<delimiter_field>
+        ),
+        m.cursor(tasks,
+            \\quoted-statement {% set saved_value = "say \"%}\" {% set bogus = <phantom>.delimiter_field
+        ),
         m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ <ghost_root>"),
         m.cursor(tasks, "quoted-yaml {{ \"}} {{ phantom.<delimiter_field>"),
         m.cursor(tasks, "quoted-yaml {{ \"}} {{ <phantom>.delimiter_field"),
         m.cursor(tasks, "quoted-yaml {{ \"}} {{ phantom.delimiter_field }} {{ <ghost_root>"),
         m.cursor(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.<delimiter_field>"),
         m.cursor(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = <phantom>.delimiter_field"),
-        m.cursor(tasks, "statement-yaml {% set saved_value = \"%} {% set bogus = phantom.delimiter_field %} {{ <ghost_root>"),
+        m.cursor(tasks,
+            \\statement-yaml {% set saved_value = "%} {% set bogus = phantom.delimiter_field %} {{ <ghost_root>
+        ),
         m.cursor(tasks, "{# literal-comment \"{{ phantom.<delimiter_field>"),
         m.cursor(tasks, "{# literal-comment \"{{ <phantom>.delimiter_field"),
         m.cursor(tasks, "{# literal-comment \"{{ phantom.delimiter_field }} {{ <ghost_root>"),
