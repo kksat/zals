@@ -348,7 +348,11 @@ pub const Context = struct {
         if (self.document(uri) != null) {
             if (self.session.cache) |cache| {
                 const dependency = try cache.dependencyFacts(self, root, path, uri);
-                if (existing) |f| f.facts = dependency else try list.append(.{ .path = path, .uri = uri, .facts = dependency });
+                if (existing) |f| {
+                    f.facts = dependency;
+                } else {
+                    try list.append(.{ .path = path, .uri = uri, .facts = dependency });
+                }
                 return;
             }
         }
@@ -384,7 +388,8 @@ pub const Context = struct {
                 try out.append(try self.openFile(sa, root, entry.path, doc));
                 try replaced.put(entry.path, {});
             } else {
-                try out.append(.{ .path = entry.path, .uri = try paths.pathToUri(sa, entry.path), .facts = entry.facts });
+                const entry_uri = try paths.pathToUri(sa, entry.path);
+                try out.append(.{ .path = entry.path, .uri = entry_uri, .facts = entry.facts });
             }
         }
         var rest = open.iterator();
@@ -550,11 +555,15 @@ pub const Context = struct {
 
     pub fn projectContext(self: *Context, path: []const u8) project_config.Context {
         const root = self.workspaceRoot(path);
+        const workspace_collections = if (root) |r| blk: {
+            if (self.index().info(r)) |info| break :blk info.collection_paths;
+            break :blk &.{};
+        } else &.{};
         return .{
             .workspace_root = root,
             .venv = self.session.workspaces.venv,
             .config = self.session.ansible_config,
-            .workspace_collections = if (root) |r| if (self.index().info(r)) |info| info.collection_paths else &.{} else &.{},
+            .workspace_collections = workspace_collections,
         };
     }
 
@@ -707,7 +716,8 @@ test "symlinked opened folders overlay unsaved documents with resolved paths" {
     const uri = try paths.pathToUri(a, linked);
     var session = try workspace_session.Session.init(testing.allocator, null);
     defer session.deinit();
-    _ = try session.apply(a, .{ .initialize = .{ .folders = &.{try paths.pathToUri(a, try std.fs.path.join(a, &.{ base, "linked" }))}, .config = .{} } });
+    const linked_folder_uri = try paths.pathToUri(a, try std.fs.path.join(a, &.{ base, "linked" }));
+    _ = try session.apply(a, .{ .initialize = .{ .folders = &.{linked_folder_uri}, .config = .{} } });
     var documents = DocumentStore.init(testing.allocator, .utf16);
     defer documents.deinit();
     _ = try documents.open(uri, "ansible", 1, "- hosts: all\n  vars: {unsaved: true}\n");

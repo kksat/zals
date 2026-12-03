@@ -216,7 +216,12 @@ test "requirements collections are install dependencies, not role resolution con
         \\
     );
     try testing.expectEqual(@as(usize, 0), req.declared_collections.len);
-    const base = roles.Resolver{ .allocator = a, .roles_paths = &.{rp}, .collections_paths = &.{cp}, .workspace_root = root };
+    const base = roles.Resolver{
+        .allocator = a,
+        .roles_paths = &.{rp},
+        .collections_paths = &.{cp},
+        .workspace_root = root,
+    };
     var query = base;
     query.declared_collections = req.declared_collections;
     const targets = query.resolveAll(req.name, req_path);

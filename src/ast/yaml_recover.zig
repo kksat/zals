@@ -256,7 +256,8 @@ fn convertDocument(ctx: *ParseCtx, doc_node: c.TSNode, recovered_items: *std.Arr
     while (i < n) : (i += 1) {
         const ch = c.ts_node_named_child(doc_node, i);
         const ty = typeName(ch);
-        if (std.mem.eql(u8, ty, "comment") or std.mem.eql(u8, ty, "tag_directive") or std.mem.eql(u8, ty, "yaml_directive")) continue;
+        const is_directive = std.mem.eql(u8, ty, "tag_directive") or std.mem.eql(u8, ty, "yaml_directive");
+        if (std.mem.eql(u8, ty, "comment") or is_directive) continue;
         if (c.ts_node_is_error(ch)) {
             try recoverFromErrorNode(ctx, ch, recovered_items);
             continue;

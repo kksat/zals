@@ -30,7 +30,17 @@ pub fn isSupplied(name: []const u8) bool {
 }
 
 test "magic, connection, loop, and template-global names are supplied" {
-    for ([_][]const u8{ "item", "hostvars", "inventory_hostname", "ansible_user", "ansible_facts", "loop", "lookup", "range", "omit" }) |name| {
+    for ([_][]const u8{
+        "item",
+        "hostvars",
+        "inventory_hostname",
+        "ansible_user",
+        "ansible_facts",
+        "loop",
+        "lookup",
+        "range",
+        "omit",
+    }) |name| {
         try std.testing.expect(isSupplied(name));
     }
     for ([_][]const u8{ "app_port", "items", "lookup_path", "my_ansible_user", "ansible" }) |name| {
