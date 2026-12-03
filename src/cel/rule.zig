@@ -317,7 +317,8 @@ pub fn load(
     }
 
     const root_node = tree.node(tree.root);
-    if (root_node.kind != .struct_ or root_node.payload != .str or !std.mem.eql(u8, root_node.payload.str, "zals.Rule")) {
+    const payload_names_rule = std.mem.eql(u8, root_node.payload.str, "zals.Rule");
+    if (root_node.kind != .struct_ or root_node.payload != .str or !payload_names_rule) {
         return failLoad(
             backing,
             arena,

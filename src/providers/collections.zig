@@ -35,7 +35,11 @@ pub fn completion(context: *Context, doc: *const Document, offset: usize) !?[]co
                 const name = try std.fmt.allocPrint(a, "{s}.{s}", .{ ns.name, coll.name });
                 if (seen.contains(name)) continue;
                 try seen.put(name, {});
-                try items.append(.{ .label = name, .kind = .module, .detail = try std.fs.path.join(a, &.{ base, ns.name, coll.name }) });
+                try items.append(.{
+                    .label = name,
+                    .kind = .module,
+                    .detail = try std.fs.path.join(a, &.{ base, ns.name, coll.name }),
+                });
             }
         }
     }
