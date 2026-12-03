@@ -106,7 +106,7 @@ const FileSpec = struct {
     text: []const u8,
 };
 
-test "renaming variables named like metadata keys never touches role meta, galaxy, requirements, EE, runtime, molecule, compose, mkdocs, changelog, or inventory files" {
+test "renaming metadata-like variables never touches role meta, galaxy, or other metadata files" {
     const files = [_]FileSpec{
         .{
             .path = "roles/app/defaults/main.yml",
@@ -312,8 +312,15 @@ test "renaming variables named like metadata keys never touches role meta, galax
         for (files) |f| if (std.mem.eql(u8, f.path, untouched)) {
             const u = try ws.open(f.path, f.text);
             const pos = anchor.Position{ .line = 1, .character = 2 };
-            try std.testing.expect(try ws.client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = u }, .position = pos }) == .null);
-            try std.testing.expect(try ws.client.request("textDocument/rename", .{ .textDocument = .{ .uri = u }, .position = pos, .newName = "never_applied" }) == .null);
+            try std.testing.expect(try ws.client.request("textDocument/prepareRename", .{
+                .textDocument = .{ .uri = u },
+                .position = pos,
+            }) == .null);
+            try std.testing.expect(try ws.client.request("textDocument/rename", .{
+                .textDocument = .{ .uri = u },
+                .position = pos,
+                .newName = "never_applied",
+            }) == .null);
         };
     }
 }
@@ -397,12 +404,19 @@ test "renaming variables named like argument_specs structural keys never edits s
         .{ .line = 8, .character = 10 }, // default
         .{ .line = 9, .character = 10 }, // required
     }) |pos| {
-        try std.testing.expect(try ws.client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = specs_uri }, .position = pos }) == .null);
-        try std.testing.expect(try ws.client.request("textDocument/rename", .{ .textDocument = .{ .uri = specs_uri }, .position = pos, .newName = "renamed_schema" }) == .null);
+        try std.testing.expect(try ws.client.request("textDocument/prepareRename", .{
+            .textDocument = .{ .uri = specs_uri },
+            .position = pos,
+        }) == .null);
+        try std.testing.expect(try ws.client.request("textDocument/rename", .{
+            .textDocument = .{ .uri = specs_uri },
+            .position = pos,
+            .newName = "renamed_schema",
+        }) == .null);
     }
 }
 
-test "renaming a root variable never modifies same-named Variable fields, nested data keys, or nested argument_specs options" {
+test "renaming a root variable never modifies Variable fields, nested data keys, or spec options" {
     const files = [_]FileSpec{
         .{
             .path = "roles/app/defaults/main.yml",
@@ -477,7 +491,7 @@ test "renaming a root variable never modifies same-named Variable fields, nested
     }, edits);
 }
 
-test "renaming a root variable never modifies comments, plain strings, Jinja string literals, Jinja raw blocks, filters, tests, or method calls" {
+test "renaming a root variable never modifies comments, plain strings, Jinja literals, raw blocks, or filters" {
     const files = [_]FileSpec{
         .{
             .path = "roles/app/defaults/main.yml",
@@ -524,7 +538,7 @@ test "renaming a root variable never modifies comments, plain strings, Jinja str
     }, edits);
 }
 
-test "renaming a root variable never modifies Ansible directive keys, module names, module options, role references, or task file paths" {
+test "renaming a root variable never modifies directive keys, module names, role references, or task file paths" {
     const files = [_]FileSpec{
         .{
             .path = "roles/web/defaults/main.yml",
@@ -611,7 +625,7 @@ test "renaming a root variable never modifies Ansible directive keys, module nam
     }
 }
 
-test "renaming a root variable never modifies import_playbook vars, unloaded general YAML files, unlinked vars_files targets, nested Workspaces, virtual environments, or Python module sources" {
+test "renaming a root variable spares import_playbook vars, unloaded YAML, vars_files, venvs, and Python sources" {
     const files = [_]FileSpec{
         .{
             .path = "site.yml",
@@ -717,8 +731,15 @@ test "renaming a root variable never modifies import_playbook vars, unloaded gen
 
     for ([_][]const u8{ loaded_uri, unloaded_uri }) |u| {
         const pos = anchor.Position{ .line = 1, .character = 2 };
-        try std.testing.expect(try ws.client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = u }, .position = pos }) == .null);
-        try std.testing.expect(try ws.client.request("textDocument/rename", .{ .textDocument = .{ .uri = u }, .position = pos, .newName = "service_port" }) == .null);
+        try std.testing.expect(try ws.client.request("textDocument/prepareRename", .{
+            .textDocument = .{ .uri = u },
+            .position = pos,
+        }) == .null);
+        try std.testing.expect(try ws.client.request("textDocument/rename", .{
+            .textDocument = .{ .uri = u },
+            .position = pos,
+            .newName = "service_port",
+        }) == .null);
     }
 }
 
@@ -1015,7 +1036,8 @@ fn lessLocation(_: void, left: anchor.Location, right: anchor.Location) bool {
     const order = std.mem.order(u8, left.uri, right.uri);
     if (order != .eq) return order == .lt;
     if (left.range.start.line != right.range.start.line) return left.range.start.line < right.range.start.line;
-    if (left.range.start.character != right.range.start.character) return left.range.start.character < right.range.start.character;
+    if (left.range.start.character != right.range.start.character)
+        return left.range.start.character < right.range.start.character;
     if (left.range.end.line != right.range.end.line) return left.range.end.line < right.range.end.line;
     return left.range.end.character < right.range.end.character;
 }
