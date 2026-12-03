@@ -92,7 +92,7 @@ fn isBoundary(c: u8) bool {
 
 fn isRuleToken(tok: []const u8) bool {
     for (tok) |c| {
-        const ok = std.ascii.isAlphanumeric(c) or c == '-' or c == '_' or c == '/' or c == '[' or c == ']' or c == '.' or c == ':';
+        const ok = std.ascii.isAlphanumeric(c) or std.mem.indexOfScalar(u8, "-_/[].:", c) != null;
         if (!ok) return false;
     }
     return true;

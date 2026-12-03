@@ -32,7 +32,13 @@ pub fn contextAt(context: *Context, subject: *Subject, field: bool) !?Passed {
         return try resolve(
             context,
             subject,
-            .{ .names = try a.dupe([]const u8, &.{param.name}), .role = param.role, .entry_point = param.entry_point, .directories = &.{}, .range = subject.doc.rangeFromOffsets(range.start, range.end) },
+            .{
+                .names = try a.dupe([]const u8, &.{param.name}),
+                .role = param.role,
+                .entry_point = param.entry_point,
+                .directories = &.{},
+                .range = subject.doc.rangeFromOffsets(range.start, range.end),
+            },
         );
     }
     if (path.len < 2) return null;
@@ -57,7 +63,13 @@ pub fn contextAt(context: *Context, subject: *Subject, field: bool) !?Passed {
         return try resolve(
             context,
             subject,
-            .{ .names = try names.toOwnedSlice(), .role = parameter.role, .entry_point = parameter.entry_point, .directories = &.{}, .range = subject.doc.rangeFromOffsets(range.start, range.end) },
+            .{
+                .names = try names.toOwnedSlice(),
+                .role = parameter.role,
+                .entry_point = parameter.entry_point,
+                .directories = &.{},
+                .range = subject.doc.rangeFromOffsets(range.start, range.end),
+            },
         );
     }
     return null;
@@ -77,7 +89,13 @@ pub fn definition(context: *Context, passed: Passed) !?[]const types.Location {
     const a = context.allocator;
     var out = std.array_list.Managed(types.Location).init(a);
     for (passed.directories) |dir| {
-        const spec = (try parameters.optionSpecPathFrom(a, context.source(), dir, passed.entry_point, passed.names)) orelse continue;
+        const spec = (try parameters.optionSpecPathFrom(
+            a,
+            context.source(),
+            dir,
+            passed.entry_point,
+            passed.names,
+        )) orelse continue;
         const uri = try paths.pathToUri(a, try std.fs.path.join(a, &.{ dir, "meta", spec.file }));
         try out.append(try context.location(uri, spec.start, spec.end));
     }
@@ -87,7 +105,10 @@ pub fn definition(context: *Context, passed: Passed) !?[]const types.Location {
 
 pub fn implementation(context: *Context, passed: Passed) ![]const types.Location {
     var out = std.array_list.Managed(types.Location).init(context.allocator);
-    const selector: callee.Selector = if (passed.names.len == 1) .{ .root_name = passed.names[0] } else .{ .full_path = passed.names };
+    const selector: callee.Selector = if (passed.names.len == 1)
+        .{ .root_name = passed.names[0] }
+    else
+        .{ .full_path = passed.names };
     for (passed.directories) |dir| try out.appendSlice(try callee.calleeBindings(context, dir, selector));
     return try out.toOwnedSlice();
 }
@@ -97,7 +118,13 @@ pub fn hover(context: *Context, passed: Passed) !?types.Hover {
     const field = passed.names.len > 1;
     const dirs = if (!field and passed.directories.len > 0) passed.directories[0..1] else passed.directories;
     for (dirs) |dir| {
-        const spec = (try parameters.optionSpecPathFrom(a, context.source(), dir, passed.entry_point, passed.names)) orelse continue;
+        const spec = (try parameters.optionSpecPathFrom(
+            a,
+            context.source(),
+            dir,
+            passed.entry_point,
+            passed.names,
+        )) orelse continue;
         const name = try std.mem.join(a, ".", passed.names);
         const label = if (field) "Role parameter field" else "Role parameter";
         const text = try std.fmt.allocPrint(

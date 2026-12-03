@@ -69,7 +69,8 @@ fn listedEntries(a: Allocator, cache: *descriptions.Cache, candidates: []const C
         // count-only placeholders and are never passed to line().
         const listed = if (i < reachable) i == 0 or i - 1 < max_listed else i - reachable < max_listed;
         if (!listed) continue;
-        const description = try cache.describe(descriptions.Binding.indexed(candidate.uri, candidate.start, candidate.facts.*));
+        const binding = descriptions.Binding.indexed(candidate.uri, candidate.start, candidate.facts.*);
+        const description = try cache.describe(binding);
         entries[i].line = description.line;
         if (description.value) |raw| entries[i].value = dedentValue(a, raw, 0, raw.len) catch null;
     }

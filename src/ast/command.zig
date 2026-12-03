@@ -66,7 +66,7 @@ pub fn analyze(alloc: std.mem.Allocator, raw: []const u8) !CommandAnalysis {
                         has_pipe = true;
                         has_meta = true;
                     }
-                } else if (c == '&' or c == ';' or c == '<' or c == '>' or c == '$' or c == '`' or c == '*' or c == '?' or c == '[' or c == ']' or c == '~' or c == '(' or c == ')') {
+                } else if (std.mem.indexOfScalar(u8, "&;<>$`*?[]~()", c) != null) {
                     has_meta = true;
                 }
             } else if (in_double and (c == '$' or c == '`')) {
@@ -110,7 +110,9 @@ fn isEnvAssignment(tok: []const u8) bool {
 }
 
 fn stripQuotes(tok: []const u8) []const u8 {
-    if (tok.len >= 2 and ((tok[0] == '\'' and tok[tok.len - 1] == '\'') or (tok[0] == '"' and tok[tok.len - 1] == '"'))) {
+    const single_quoted = tok[0] == '\'' and tok[tok.len - 1] == '\'';
+    const double_quoted = tok[0] == '"' and tok[tok.len - 1] == '"';
+    if (tok.len >= 2 and (single_quoted or double_quoted)) {
         return tok[1 .. tok.len - 1];
     }
     return tok;

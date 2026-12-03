@@ -753,7 +753,8 @@ fn classifyDocument(path: []const u8, filename: []const u8, docs: []const yaml_r
         .general => {},
     }
 
-    if (inDirectoryNamed(path, "meta") and (std.mem.eql(u8, filename, "main.yml") or std.mem.eql(u8, filename, "main.yaml"))) {
+    const meta_main = std.mem.eql(u8, filename, "main.yml") or std.mem.eql(u8, filename, "main.yaml");
+    if (inDirectoryNamed(path, "meta") and meta_main) {
         return .role_meta;
     }
     if (inDirectoryNamed(path, "handlers")) return .handlers;
@@ -1968,7 +1969,8 @@ fn collectStringLeaves(
             for (node.items) |pair| {
                 const k = pair.key orelse continue;
                 const kname = k.value orelse "";
-                if (std.mem.eql(u8, kname, "block") or std.mem.eql(u8, kname, "rescue") or std.mem.eql(u8, kname, "always")) continue;
+                const is_rescue_always = std.mem.eql(u8, kname, "rescue") or std.mem.eql(u8, kname, "always");
+                if (std.mem.eql(u8, kname, "block") or is_rescue_always) continue;
                 try collectStringLeaves(alloc, k, kname, out, depth + 1);
                 if (pair.val) |v| try collectStringLeaves(alloc, v, kname, out, depth + 1);
             }
