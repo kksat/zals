@@ -93,7 +93,11 @@ test "passed field actions and Workspace references prefer changed schema and va
         .processId = @as(?i64, null),
         .rootUri = try std.fmt.allocPrint(a, "file://{s}", .{fixture}),
         .capabilities = .{},
-        .initializationOptions = .{ .ansible = .{ .workspace = .{ .rootMarker = "fixture-workspace-root" }, .python = .{ .venvPath = "" }, .validation = .{ .enabled = false } } },
+        .initializationOptions = .{ .ansible = .{
+            .workspace = .{ .rootMarker = "fixture-workspace-root" },
+            .python = .{ .venvPath = "" },
+            .validation = .{ .enabled = false },
+        } },
     });
     try client.notify("initialized", .{});
     try client.waitForIndex();
@@ -158,7 +162,11 @@ test "passed field actions and Workspace references prefer changed schema and va
             .{ .include = true, .expected = with_declarations.items },
         };
         for (modes) |mode| {
-            const response = try client.request("textDocument/references", .{ .textDocument = .{ .uri = origin.uri }, .position = origin.position, .context = .{ .includeDeclaration = mode.include } });
+            const response = try client.request("textDocument/references", .{
+                .textDocument = .{ .uri = origin.uri },
+                .position = origin.position,
+                .context = .{ .includeDeclaration = mode.include },
+            });
             const actual = try locations(a, response);
             std.mem.sort(anchor.Location, actual, {}, lessLocation);
             try expectLocations(mode.expected, actual);
@@ -205,7 +213,11 @@ fn calleeLoadScenario(load_path: []const u8, buffer: []const u8, expected_range:
         .processId = @as(?i64, null),
         .rootUri = try std.fmt.allocPrint(a, "file://{s}", .{fixture}),
         .capabilities = .{},
-        .initializationOptions = .{ .ansible = .{ .workspace = .{ .rootMarker = "fixture-workspace-root" }, .python = .{ .venvPath = "" }, .validation = .{ .enabled = false } } },
+        .initializationOptions = .{ .ansible = .{
+            .workspace = .{ .rootMarker = "fixture-workspace-root" },
+            .python = .{ .venvPath = "" },
+            .validation = .{ .enabled = false },
+        } },
     });
     try client.notify("initialized", .{});
     try client.waitForIndex();
@@ -275,7 +287,9 @@ fn lessLocation(_: void, left: anchor.Location, right: anchor.Location) bool {
     const order = std.mem.order(u8, left.uri, right.uri);
     if (order != .eq) return order == .lt;
     if (left.range.start.line != right.range.start.line) return left.range.start.line < right.range.start.line;
-    if (left.range.start.character != right.range.start.character) return left.range.start.character < right.range.start.character;
+    const left_start = left.range.start.character;
+    const right_start = right.range.start.character;
+    if (left_start != right_start) return left_start < right_start;
     if (left.range.end.line != right.range.end.line) return left.range.end.line < right.range.end.line;
     return left.range.end.character < right.range.end.character;
 }

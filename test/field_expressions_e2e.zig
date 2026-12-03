@@ -740,7 +740,9 @@ fn locationLessThan(_: void, left: anchor.Location, right: anchor.Location) bool
     const uri_order = std.mem.order(u8, left.uri, right.uri);
     if (uri_order != .eq) return uri_order == .lt;
     if (left.range.start.line != right.range.start.line) return left.range.start.line < right.range.start.line;
-    if (left.range.start.character != right.range.start.character) return left.range.start.character < right.range.start.character;
+    const left_start = left.range.start.character;
+    const right_start = right.range.start.character;
+    if (left_start != right_start) return left_start < right_start;
     if (left.range.end.line != right.range.end.line) return left.range.end.line < right.range.end.line;
     return left.range.end.character < right.range.end.character;
 }

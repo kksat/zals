@@ -130,7 +130,8 @@ pub const Client = struct {
     pub fn waitForIndex(self: *Client) !void {
         const began = std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds();
         while (!self.index_ready) {
-            if (std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds() - began > 20_000) return error.WorkspaceIndexTimeout;
+            const elapsed_ms = std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds() - began;
+            if (elapsed_ms > 20_000) return error.WorkspaceIndexTimeout;
             _ = try self.request("workspace/symbol", .{ .query = "__zals_e2e_wait__" });
             if (!self.index_ready) sleep(10 * std.time.ns_per_ms);
         }

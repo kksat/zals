@@ -421,6 +421,9 @@ pub const all = passedCases() ++ referenceCases() ++ [_]m.Case{
         .name = "field parameter/intermediate dictionary key: exact callee mapping keys",
         .method = .implementation,
         .from = endpoint,
-        .expected = &.{ m.span(receiver ++ "vars/main.yml", "  <endpoint>:\n    region_name: receiver-region-vars"), m.span(receiver ++ "defaults/main.yml", "  <endpoint>:\n    region_name: receiver-region-default") },
+        .expected = &.{
+            m.span(receiver ++ "vars/main.yml", "  <endpoint>:\n    region_name: receiver-region-vars"),
+            m.span(receiver ++ "defaults/main.yml", "  <endpoint>:\n    region_name: receiver-region-default"),
+        },
     },
 };
