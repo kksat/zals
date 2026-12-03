@@ -348,7 +348,7 @@ test "rename reflects unsaved didChange edits across open buffers" {
     try expectLocations(sorted_expected, actual);
 }
 
-test "runtime-supplied names and filter keyword arguments are not renamable, while unbound user variables rename across reads" {
+test "runtime-supplied names and filter keyword arguments are not renamable, but unbound user variables rename" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
@@ -380,9 +380,19 @@ test "runtime-supplied names and filter keyword arguments are not renamable, whi
     // Rewriting these reads would detach them from Ansible's loop item, its
     // lookup/range globals, magic and connection variables, or a filter keyword
     // argument.
-    const names = [_][]const u8{ "item", "lookup", "hostvars", "inventory_hostname", "attribute", "ansible_user", "range" };
+    const names = [_][]const u8{
+        "item",
+        "lookup",
+        "hostvars",
+        "inventory_hostname",
+        "attribute",
+        "ansible_user",
+        "range",
+    };
     const line = 5;
-    const source_line = "    msg: \"{{ item }} {{ lookup('env', 'HOME') }} {{ hostvars[inventory_hostname] }} {{ hana_version | map(attribute='name') }} {{ ansible_user }} {{ range(3) }}\"";
+    var source_lines = std.mem.splitScalar(u8, text, '\n');
+    for (0..line) |_| _ = source_lines.next();
+    const source_line = source_lines.next().?;
     for (names) |name| {
         const column: u32 = @intCast(std.mem.indexOf(u8, source_line, name).? + 1);
         const position = anchor.Position{ .line = line, .character = column };
@@ -593,7 +603,11 @@ test "rename leaves Installed collections untouched" {
     // even when an Installed collection uses the same variable name.
     const shared = try parseWorkspaceEdit(
         a,
-        try client.request("textDocument/rename", .{ .textDocument = .{ .uri = defaults_uri }, .position = anchor.Position{ .line = 1, .character = 2 }, .newName = "http_port" }),
+        try client.request("textDocument/rename", .{
+            .textDocument = .{ .uri = defaults_uri },
+            .position = anchor.Position{ .line = 1, .character = 2 },
+            .newName = "http_port",
+        }),
         "http_port",
     );
     std.mem.sort(anchor.Location, shared, {}, lessLocation);
@@ -605,11 +619,25 @@ test "rename leaves Installed collections untouched" {
     // Cursors inside an Installed collection, and variables bound only in an
     // Installed collection, are not renamable.
     const installed_pos = anchor.Position{ .line = 1, .character = 2 };
-    try std.testing.expect(try client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = installed_defaults_uri }, .position = installed_pos }) == .null);
-    try std.testing.expect(try client.request("textDocument/rename", .{ .textDocument = .{ .uri = installed_defaults_uri }, .position = installed_pos, .newName = "http_port" }) == .null);
+    try std.testing.expect(try client.request("textDocument/prepareRename", .{
+        .textDocument = .{ .uri = installed_defaults_uri },
+        .position = installed_pos,
+    }) == .null);
+    try std.testing.expect(try client.request("textDocument/rename", .{
+        .textDocument = .{ .uri = installed_defaults_uri },
+        .position = installed_pos,
+        .newName = "http_port",
+    }) == .null);
     const installed_only_read = anchor.Position{ .line = 2, .character = 52 };
-    try std.testing.expect(try client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = tasks_uri }, .position = installed_only_read }) == .null);
-    try std.testing.expect(try client.request("textDocument/rename", .{ .textDocument = .{ .uri = tasks_uri }, .position = installed_only_read, .newName = "ssh_port" }) == .null);
+    try std.testing.expect(try client.request("textDocument/prepareRename", .{
+        .textDocument = .{ .uri = tasks_uri },
+        .position = installed_only_read,
+    }) == .null);
+    try std.testing.expect(try client.request("textDocument/rename", .{
+        .textDocument = .{ .uri = tasks_uri },
+        .position = installed_only_read,
+        .newName = "ssh_port",
+    }) == .null);
 }
 
 test "rename from documents outside the Workspace files returns null" {
@@ -667,8 +695,15 @@ test "rename from documents outside the Workspace files returns null" {
     const hidden_uri = try std.fmt.allocPrint(a, "file://{s}/{s}", .{ root, hidden });
     try open(&client, hidden_uri, files[3].text);
     const hidden_position = anchor.Position{ .line = 2, .character = 14 };
-    try std.testing.expect(try client.request("textDocument/prepareRename", .{ .textDocument = .{ .uri = hidden_uri }, .position = hidden_position }) == .null);
-    try std.testing.expect(try client.request("textDocument/rename", .{ .textDocument = .{ .uri = hidden_uri }, .position = hidden_position, .newName = "web_port" }) == .null);
+    try std.testing.expect(try client.request("textDocument/prepareRename", .{
+        .textDocument = .{ .uri = hidden_uri },
+        .position = hidden_position,
+    }) == .null);
+    try std.testing.expect(try client.request("textDocument/rename", .{
+        .textDocument = .{ .uri = hidden_uri },
+        .position = hidden_position,
+        .newName = "web_port",
+    }) == .null);
 }
 
 test "rename without a session Workspace is refused, not partial" {
@@ -751,7 +786,11 @@ test "rename rejects Python keywords, supplied names, existing variables, and no
     var client = try startIndexed(a, fixture, try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a));
     defer client.deinit();
 
-    const resolver = anchor.Resolver{ .allocator = a, .fixture = fixture, .deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a) };
+    const resolver = anchor.Resolver{
+        .allocator = a,
+        .fixture = fixture,
+        .deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a),
+    };
     const valid_source = try resolver.cursor(m.cursor(pf_defaults, "<app_port>: 8080"));
     try open(&client, valid_source.uri,
         \\---
@@ -940,7 +979,8 @@ fn lessLocation(_: void, left: anchor.Location, right: anchor.Location) bool {
     const order = std.mem.order(u8, left.uri, right.uri);
     if (order != .eq) return order == .lt;
     if (left.range.start.line != right.range.start.line) return left.range.start.line < right.range.start.line;
-    if (left.range.start.character != right.range.start.character) return left.range.start.character < right.range.start.character;
+    if (left.range.start.character != right.range.start.character)
+        return left.range.start.character < right.range.start.character;
     if (left.range.end.line != right.range.end.line) return left.range.end.line < right.range.end.line;
     return left.range.end.character < right.range.end.character;
 }

@@ -170,7 +170,8 @@ test "real ansible-doc serves builtin module documentation and completion" {
             std.debug.print("module docs e2e: real ansible-doc hover, completion, and resolve\n", .{});
             return;
         }
-        if (std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds() > deadline) return error.MissingBuiltinModuleCompletion;
+        if (std.Io.Timestamp.now(std.testing.io, .real).toMilliseconds() > deadline)
+            return error.MissingBuiltinModuleCompletion;
         sleepNs(100 * std.time.ns_per_ms);
     }
 }

@@ -165,7 +165,7 @@ fn hasOnlyNamePlay(diags: Value) bool {
     return hasCode(diags, "name[play]") and !hasCode(diags, "no-changed-when");
 }
 
-test "stdio native cel diagnostics cover unopened files, unsaved edits, suppression, close-to-disk, provider switch, and no external spawn" {
+test "native cel diagnostics cover unopened files, unsaved edits, suppression, provider switch, and no spawn" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
@@ -412,7 +412,12 @@ test "stdio multi-provider independence keeps both cel and external findings wit
 
     const fake_lint = try std.fmt.allocPrint(
         a,
-        "#!/bin/sh\necho '[{{\"description\":\"external unnamed play\",\"check_name\":\"name[play]\",\"severity\":\"major\",\"location\":{{\"path\":\"{s}\",\"lines\":{{\"begin\":1}}}}}}]'\nexit 2\n",
+        \\#!/bin/sh
+        \\echo '[{{"description":"external unnamed play","check_name":"name[play]","severity":"major",
+        \\"location":{{"path":"{s}","lines":{{"begin":1}}}}}}]'
+        \\exit 2
+        \\
+    ,
         .{site_path},
     );
     try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "bin/ansible-lint", .data = fake_lint });
