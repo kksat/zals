@@ -303,7 +303,9 @@ test "pattern keyword" {
 test "anyOf oneOf not combinators without diagnostic allocation churn" {
     const allocator = std.testing.allocator;
     const schema_json =
-        \\{"type":"object","properties":{"val":{"anyOf":[{"type":"string","pattern":"^[a-z]+$"},{"type":"integer"}],"oneOf":[{"type":"string"},{"type":"integer"}],"not":{"const":"forbidden"}}}}
+        \\{"type":"object","properties":{"val":{"anyOf":[{"type":"string",
+        \\"pattern":"^[a-z]+$"},{"type":"integer"}],"oneOf":[{"type":"string"},
+        \\{"type":"integer"}],"not":{"const":"forbidden"}}}}
     ;
     const parsed_schema = try std.json.parseFromSlice(Value, allocator, schema_json, .{});
     defer parsed_schema.deinit();

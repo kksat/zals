@@ -951,7 +951,8 @@ test "catalogEntries retains object descriptions and empties plain strings" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const input =
-        \\{"ns.str": "plain string", "ns.obj": {"description": "from object"}, "ns.arr": {"description": ["first", "second"]}}
+        \\{"ns.str": "plain string", "ns.obj": {"description": "from object"},
+        \\ "ns.arr": {"description": ["first", "second"]}}
     ;
     var parser = Parser.init(arena.allocator(), std.testing.allocator, input);
     defer parser.deinit();

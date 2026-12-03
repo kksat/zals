@@ -307,7 +307,8 @@ test "removed refresh leaves settings and Workspaces unchanged (ADR-0043)" {
         var server = try Server.init(testing.allocator, Transport.init(std.testing.io, output, output), null);
         defer server.deinit(); // Flush the writer before inspecting the wire output.
         var params = try std.json.parseFromSliceLeaky(Value, a,
-            \\{"initializationOptions":{"ansible":{"workspace":{"rootMarker":"workspace-marker"},"python":{"venvPath":"custom-venv"},"validation":{"enabled":false}}}}
+            \\{"initializationOptions":{"ansible":{"workspace":{"rootMarker":"workspace-marker"},
+            \\"python":{"venvPath":"custom-venv"},"validation":{"enabled":false}}}}
         , .{});
         try params.object.put(a, "rootUri", json_util.str(root_uri));
         try handleRequest(&server, a, .{ .integer = 1 }, "initialize", params);
