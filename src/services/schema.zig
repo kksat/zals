@@ -75,7 +75,9 @@ fn walk(arena: Allocator, out: *std.array_list.Managed(Diagnostic), schema: Valu
                 error.OutOfMemory => return err,
             };
             if (!ok) {
-                try out.append(.{ .message = try std.fmt.allocPrint(arena, "String does not match pattern \"{s}\".", .{pat}) });
+                try out.append(.{
+                    .message = try std.fmt.allocPrint(arena, "String does not match pattern \"{s}\".", .{pat}),
+                });
             }
         }
     }
@@ -113,7 +115,9 @@ fn walk(arena: Allocator, out: *std.array_list.Managed(Diagnostic), schema: Valu
         if (additional) |add| {
             switch (add) {
                 .bool => |b| if (!b) {
-                    try out.append(.{ .message = try std.fmt.allocPrint(arena, "Unexpected property \"{s}\".", .{e.key_ptr.*}) });
+                    try out.append(.{
+                        .message = try std.fmt.allocPrint(arena, "Unexpected property \"{s}\".", .{e.key_ptr.*}),
+                    });
                 },
                 .object => try walk(arena, out, add, e.value_ptr.*, root),
                 else => {},

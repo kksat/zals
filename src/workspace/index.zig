@@ -60,7 +60,8 @@ pub const Entry = struct {
         // Source candidates contribute path-only symbols, so never read their
         // Python/PowerShell bodies. YAML text and parser storage are temporary,
         // not backed by the entry arena which survives for the whole session.
-        const body = if (text == null and discover_mod.isAnsibleFile(std.fs.path.basename(path))) paths.readFile(temporary, path, max_read_bytes) else null;
+        const is_ansible = text == null and discover_mod.isAnsibleFile(std.fs.path.basename(path));
+        const body = if (is_ansible) paths.readFile(temporary, path, max_read_bytes) else null;
         self.facts = try facts_mod.extractInWithParser(a, temporary, self.root, path, text orelse body orelse "");
         return self;
     }
@@ -417,7 +418,8 @@ pub const WorkspaceIndex = struct {
                 if (path.len <= dir.len or !std.mem.startsWith(u8, path, dir)) continue;
                 // A trailing separator already delimits the directory; without
                 // one, reject sibling names sharing its textual prefix.
-                if (dir.len > 0 and dir[dir.len - 1] != '/' and dir[dir.len - 1] != '\\' and path[dir.len] != '/' and path[dir.len] != '\\') continue;
+                const dir_terminated = dir.len == 0 or dir[dir.len - 1] == '/' or dir[dir.len - 1] == '\\';
+                if (!dir_terminated and path[dir.len] != '/' and path[dir.len] != '\\') continue;
             }
             try out.append(e.*);
         }
@@ -488,7 +490,14 @@ fn scan(
     // Transfer completion and discovery storage to ScanWork only after setup
     // succeeds. Until then, even a failed discovery completes this generation.
     var handed_off = false;
-    defer if (!handed_off) index.push(.{ .generation = generation, .root = gpa.dupe(u8, root) catch "", .owned_root = true, .done = true });
+    defer if (!handed_off) {
+        index.push(.{
+            .generation = generation,
+            .root = gpa.dupe(u8, root) catch "",
+            .owned_root = true,
+            .done = true,
+        });
+    };
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer if (!handed_off) arena.deinit();
     const a = arena.allocator();
@@ -567,7 +576,12 @@ const ScanWork = struct {
     fn finish(self: *ScanWork) void {
         if (self.remaining.fetchSub(1, .acq_rel) != 1) return;
         const index = self.index;
-        index.push(.{ .generation = self.generation, .root = index.gpa.dupe(u8, self.root) catch "", .owned_root = true, .done = true });
+        index.push(.{
+            .generation = self.generation,
+            .root = index.gpa.dupe(u8, self.root) catch "",
+            .owned_root = true,
+            .done = true,
+        });
         self.arena.deinit();
         index.gpa.destroy(self);
     }

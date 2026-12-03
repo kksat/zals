@@ -292,7 +292,8 @@ test "installed collection files are recognized by their manifest" {
     });
     try testing.expect(isInstalledCollectionFile(installed));
     try testing.expect(!isInstalledCollectionFile(source));
-    try testing.expect(!isInstalledCollectionFile(try std.fs.path.join(arena.allocator(), &.{ root, "roles/r/tasks/main.yml" })));
+    const role_task = try std.fs.path.join(arena.allocator(), &.{ root, "roles/r/tasks/main.yml" });
+    try testing.expect(!isInstalledCollectionFile(role_task));
 }
 
 test "excluded directory names" {

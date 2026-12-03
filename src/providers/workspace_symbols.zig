@@ -68,9 +68,13 @@ pub fn collect(context: *Context, v: *FileSet, query: []const u8) ![]const Info 
     for (v.files) |f| {
         const dir = resolve.enclosingRole(f.path) orelse continue;
         const role_path = f.path[dir.len..];
-        const priority: u8 = if (std.mem.eql(u8, role_path, "/tasks/main.yml")) 2 else if (std.mem.eql(u8, role_path, "/tasks/main.yaml")) 1 else 0;
+        const is_main_yml = std.mem.eql(u8, role_path, "/tasks/main.yml");
+        const is_main_yaml = std.mem.eql(u8, role_path, "/tasks/main.yaml");
+        const priority: u8 = if (is_main_yml) 2 else if (is_main_yaml) 1 else 0;
         const gop = try role_targets.getOrPut(a, dir);
-        if (!gop.found_existing or priority > gop.value_ptr.priority) gop.value_ptr.* = .{ .uri = f.uri, .priority = priority };
+        if (!gop.found_existing or priority > gop.value_ptr.priority) {
+            gop.value_ptr.* = .{ .uri = f.uri, .priority = priority };
+        }
     }
     var rit = role_targets.iterator();
     while (rit.next()) |e| {
@@ -145,7 +149,9 @@ pub fn collect(context: *Context, v: *FileSet, query: []const u8) ![]const Info 
 fn sourceMemberName(a: Allocator, relative_path: []const u8) !?[]const u8 {
     const prefix = "plugins/";
     if (!std.mem.startsWith(u8, relative_path, prefix)) return null;
-    const extension_len: usize = if (std.mem.endsWith(u8, relative_path, ".py")) 3 else if (std.mem.endsWith(u8, relative_path, ".ps1")) 4 else return null;
+    const is_python = std.mem.endsWith(u8, relative_path, ".py");
+    const is_powershell = std.mem.endsWith(u8, relative_path, ".ps1");
+    const extension_len: usize = if (is_python) 3 else if (is_powershell) 4 else return null;
     const source = relative_path[prefix.len..];
     const slash = std.mem.indexOfScalar(u8, source, '/') orelse return null;
     const plugin_type = source[0..slash];
@@ -193,7 +199,9 @@ fn collectionAt(colls: []const Known, path: []const u8) ?Known {
 }
 
 fn relative(root: []const u8, path: []const u8) []const u8 {
-    if (path.len > root.len + 1 and std.mem.startsWith(u8, path, root) and path[root.len] == '/') return path[root.len + 1 ..];
+    const starts_with_root = std.mem.startsWith(u8, path, root);
+    const under_root = path.len > root.len + 1 and starts_with_root and path[root.len] == '/';
+    if (under_root) return path[root.len + 1 ..];
     return path;
 }
 

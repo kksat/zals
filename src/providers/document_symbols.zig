@@ -560,7 +560,11 @@ test "all built-in import_playbook spellings are Play-level entries" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    for ([_][]const u8{ "import_playbook", "ansible.builtin.import_playbook", "ansible.legacy.import_playbook" }) |name| {
+    for ([_][]const u8{
+        "import_playbook",
+        "ansible.builtin.import_playbook",
+        "ansible.legacy.import_playbook",
+    }) |name| {
         const src = try std.fmt.allocPrint(a, "- {s}: other.yml\n", .{name});
         const syms = try outline(a, src, "file:///site.yml");
         try testing.expectEqual(@as(usize, 1), syms.len);

@@ -205,7 +205,15 @@ pub fn calleeRootDefinitions(a: Allocator, files: []const File, set: Reachabilit
             if (set.loadSite(f.path)) |load| if (load.rank() < site.rank()) {
                 site = load;
             };
-            try out.append(.{ .uri = f.uri, .path = f.path, .start = def.start, .end = def.end, .kind = .definition, .site = site, .reachable = true });
+            try out.append(.{
+                .uri = f.uri,
+                .path = f.path,
+                .start = def.start,
+                .end = def.end,
+                .kind = .definition,
+                .site = site,
+                .reachable = true,
+            });
         }
     }
     std.mem.sort(Occurrence, out.items, {}, lessRank);
@@ -235,7 +243,16 @@ pub fn calleeFieldDefinitions(
             if (set.loadSite(f.path)) |load| if (load.rank() < site.rank()) {
                 site = load;
             };
-            try out.append(.{ .uri = f.uri, .path = f.path, .start = def.start, .end = def.end, .kind = .definition, .site = site, .field_path = def.path, .reachable = true });
+            try out.append(.{
+                .uri = f.uri,
+                .path = f.path,
+                .start = def.start,
+                .end = def.end,
+                .kind = .definition,
+                .site = site,
+                .field_path = def.path,
+                .reachable = true,
+            });
         }
     }
     std.mem.sort(Occurrence, out.items, {}, lessRank);

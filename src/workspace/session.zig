@@ -287,13 +287,18 @@ test "warning can be enabled later and folder/config changes before ready have n
     defer session.deinit();
     const disabled = Config{ .marker = test_marker, .warn_missing = false };
     try expectNoEffects(try session.apply(a, .{ .initialize = .{ .folders = &.{}, .config = disabled } }));
-    try expectNoEffects(try session.apply(a, .{ .folders_changed = .{ .added = &.{try folderUri(a, tmp.dir, ".")}, .removed = &.{} } }));
-    try expectNoEffects(try session.apply(a, .{ .config_changed = .{ .marker = "another-absent-marker", .warn_missing = false } }));
+    try expectNoEffects(try session.apply(a, .{
+        .folders_changed = .{ .added = &.{try folderUri(a, tmp.dir, ".")}, .removed = &.{} },
+    }));
+    try expectNoEffects(try session.apply(a, .{
+        .config_changed = .{ .marker = "another-absent-marker", .warn_missing = false },
+    }));
     try testing.expect((try session.apply(a, .ready)).warning == null);
     const enabled = try session.apply(a, .{ .config_changed = .{ .marker = "another-absent-marker" } });
     try testing.expect(enabled.warning != null);
     try testing.expect(!enabled.sync.?.rescan);
-    try testing.expect((try session.apply(a, .{ .config_changed = .{ .marker = "another-absent-marker" } })).warning == null);
+    const reapplied = try session.apply(a, .{ .config_changed = .{ .marker = "another-absent-marker" } });
+    try testing.expect(reapplied.warning == null);
 }
 
 test "two opened folders share one root until both are removed; duplicate URIs form a set" {
@@ -405,7 +410,12 @@ test "owner differs from member for nested markers, virtual environments and exc
     try tmp.dir.createDirPath(std.testing.io, "nested/" ++ test_marker);
     try testing.expect(snapshot.owner(a, nested) == null);
     try testing.expect(snapshot.member(nested) == null);
-    for ([_][]const u8{ ".venv/tasks/main.yml", "custom-env/tasks/main.yml", "node_modules/tasks/main.yml", "notes.txt" }) |rel| {
+    for ([_][]const u8{
+        ".venv/tasks/main.yml",
+        "custom-env/tasks/main.yml",
+        "node_modules/tasks/main.yml",
+        "notes.txt",
+    }) |rel| {
         const path = try std.fs.path.join(a, &.{ root, rel });
         try testing.expectEqualStrings(root, snapshot.owner(a, path).?);
         try testing.expect(snapshot.member(path) == null);

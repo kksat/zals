@@ -239,6 +239,11 @@ test "Module extraction and compatibility action namespaces" {
             try testing.expectEqual(case.is_key, ref.?.is_key);
         } else try testing.expect(ref == null);
     }
-    for ([_][]const u8{ "debug", "ansible.builtin.debug", "ansible.legacy.debug", "third.party.debug" }) |name| try testing.expect(isAction(name, "debug"));
+    for ([_][]const u8{
+        "debug",
+        "ansible.builtin.debug",
+        "ansible.legacy.debug",
+        "third.party.debug",
+    }) |name| try testing.expect(isAction(name, "debug"));
     for ([_][]const u8{ "notdebug", ".debug", "debug.more" }) |name| try testing.expect(!isAction(name, "debug"));
 }

@@ -593,7 +593,8 @@ pub fn onClose(self: *Server, a: Allocator, uri: []const u8) !void {
     const path = paths.uriToPath(a, uri) catch "";
     const in_workspace = path.len > 0 and self.session.snapshot().member(path) != null;
 
-    if (self.settings.validation_enabled and self.settings.cel_enabled and in_workspace and isEligibleNativeYaml(path)) {
+    const cel_active = self.settings.validation_enabled and self.settings.cel_enabled;
+    if (cel_active and in_workspace and isEligibleNativeYaml(path)) {
         try clearProviderBucket(self, a, uri, .schema);
         try clearProviderBucket(self, a, uri, .external);
         try scheduleNativeFromDisk(self, a, uri, path);
@@ -874,9 +875,10 @@ fn scheduleContextSiblings(self: *Server, a: Allocator, changed_path: []const u8
 
 fn scheduleSiblingPath(self: *Server, a: Allocator, sib_path: []const u8) !void {
     const sib_uri = paths.pathToUri(a, sib_path) catch return;
+    const sib_in_workspace = self.session.snapshot().member(sib_path) != null;
     if (self.documents.get(sib_uri)) |sib_doc| {
         try scheduleNativeForOpenDoc(self, a, sib_doc);
-    } else if (paths.isFile(sib_path) and self.session.snapshot().member(sib_path) != null and isEligibleNativeYaml(sib_path)) {
+    } else if (paths.isFile(sib_path) and sib_in_workspace and isEligibleNativeYaml(sib_path)) {
         try scheduleNativeFromDisk(self, a, sib_uri, sib_path);
     }
 }

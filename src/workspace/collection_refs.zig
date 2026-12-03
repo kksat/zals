@@ -126,14 +126,16 @@ const Ctx = struct {
     fn addWhole(self: *Ctx, node: *Node) !void {
         const s = node.stringValue() orelse return;
         if (!isCollectionName(s)) return;
-        const raw = if (node.end <= self.text.len and node.start <= node.end) self.text[node.start..node.end] else return;
+        const in_range = node.end <= self.text.len and node.start <= node.end;
+        const raw = if (in_range) self.text[node.start..node.end] else return;
         const off = std.mem.indexOf(u8, raw, s) orelse return;
         try self.append(s, node.start + off);
     }
 
     fn addPrefix(self: *Ctx, node: *Node, full: []const u8) !void {
         const prefix = fqcnPrefix(full) orelse return;
-        const raw = if (node.end <= self.text.len and node.start <= node.end) self.text[node.start..node.end] else return;
+        const in_range = node.end <= self.text.len and node.start <= node.end;
+        const raw = if (in_range) self.text[node.start..node.end] else return;
         const off = std.mem.indexOf(u8, raw, full) orelse return;
         try self.append(prefix, node.start + off);
     }

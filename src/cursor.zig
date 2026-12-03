@@ -404,7 +404,11 @@ test "playbook imports use Play context instead of Module lookup" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    for ([_][]const u8{ "import_playbook", "ansible.builtin.import_playbook", "ansible.legacy.import_playbook" }) |name| {
+    for ([_][]const u8{
+        "import_playbook",
+        "ansible.builtin.import_playbook",
+        "ansible.legacy.import_playbook",
+    }) |name| {
         const src = try std.fmt.allocPrint(a, "- {s}: other.yml\n  vars: {{x: 1}}\n", .{name});
         var opened = try Doc.open(testing.allocator, src);
         defer opened.deinit();
