@@ -36,7 +36,10 @@ const entries = [_]Entry{
     \\become this user.
     },
     .{ .name = "block", .text = "List of tasks in a block." },
-    .{ .name = "changed_when", .text = "Conditional expression that overrides the task’s normal ‘changed’ status." },
+    .{
+        .name = "changed_when",
+        .text = "Conditional expression that overrides the task’s normal ‘changed’ status.",
+    },
     .{ .name = "check_mode", .text =
     \\A boolean that controls if a task is executed in ‘check’ mode. See
     \\`Validating tasks: check mode and diff mode`.
@@ -70,7 +73,10 @@ const entries = [_]Entry{
     .{ .name = "fact_path", .text =
     \\Set the fact path option for the fact gathering plugin controlled by gather_facts.
     },
-    .{ .name = "failed_when", .text = "Conditional expression that overrides the task’s normal ‘failed’ status." },
+    .{
+        .name = "failed_when",
+        .text = "Conditional expression that overrides the task’s normal ‘failed’ status.",
+    },
     .{ .name = "force_handlers", .text =
     \\Will force notified handler execution for hosts even if they failed during the play. Will not trigger if the
     \\play itself fails.
