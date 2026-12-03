@@ -481,11 +481,14 @@ const delimiter_roots_with_definitions: []const m.ExpectedLocation = &.{
 
 test "stdio quoted closing delimiters preserve later fields and exclude literal field/root text" {
     var failures: usize = 0;
+    const quoted_interpolation = m.cursor(tasks,
+        \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field> }}
+    );
+    const root_quoted_interpolation = m.cursor(tasks,
+        \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field }}
+    );
     checkGroup(&.{
-        m.cursor(tasks,
-            \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ actual.<delimiter_field>
-            \\}}
-        ),
+        quoted_interpolation,
         m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ actual.<delimiter_field> %}"),
         m.cursor(tasks,
             \\quoted-yaml {{ "}} {{ phantom.delimiter_field }} {{ ghost_root }}" ~ actual.<delimiter_field> }}
@@ -503,10 +506,7 @@ test "stdio quoted closing delimiters preserve later fields and exclude literal 
         failures += 1;
     };
     checkGroup(&.{
-        m.cursor(tasks,
-            \\🛰 quoted-interpolation {{ '}} {{ phantom.delimiter_field }} {{ ghost_root }}' ~ <actual>.delimiter_field
-            \\}}
-        ),
+        root_quoted_interpolation,
         m.cursor(tasks, "quoted-statement {% set saved_value = \"say \\\"%}\\\" {% set bogus = phantom.delimiter_field %} {{ ghost_root }}\" ~ <actual>.delimiter_field %}"),
         m.cursor(tasks,
             \\quoted-yaml {{ "}} {{ phantom.delimiter_field }} {{ ghost_root }}" ~ <actual>.delimiter_field }}
