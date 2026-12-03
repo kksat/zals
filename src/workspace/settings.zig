@@ -259,7 +259,10 @@ test "validation defaults enable cel and schema while disabling external lint" {
     const parsed = try std.json.parseFromSlice(
         Value,
         testing.allocator,
-        \\{"ansible":{"validation":{"lint":{"enabled":true},"schema":{"enabled":false},"cel":{"enabled":true,"allowWorkspaceRules":true,"globalRuleFiles":["/etc/zals/r.cel"],"workspaceRuleFiles":["rules/a.cel"],"disabledRules":["only-builtins"],"rules":{"name[play]":{"severity":"error"},"complexity":{"options":{"max_tasks":10}}}}}}}
+        \\{"ansible":{"validation":{"lint":{"enabled":true},"schema":{"enabled":false},
+        \\"cel":{"enabled":true,"allowWorkspaceRules":true,"globalRuleFiles":["/etc/zals/r.cel"],
+        \\"workspaceRuleFiles":["rules/a.cel"],"disabledRules":["only-builtins"],
+        \\"rules":{"name[play]":{"severity":"error"},"complexity":{"options":{"max_tasks":10}}}}}}}
     ,
         .{},
     );
