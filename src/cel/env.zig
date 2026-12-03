@@ -40,7 +40,12 @@ pub const MapBuilder = struct {
         try self.put(alloc, key, .{ .null_t = {} });
     }
 
-    pub fn putStringList(self: *MapBuilder, alloc: std.mem.Allocator, key: []const u8, items: []const []const u8) !void {
+    pub fn putStringList(
+        self: *MapBuilder,
+        alloc: std.mem.Allocator,
+        key: []const u8,
+        items: []const []const u8,
+    ) !void {
         const vals = try alloc.alloc(Value, items.len);
         for (items, 0..) |s, i| {
             vals[i] = .{ .string_t = s };

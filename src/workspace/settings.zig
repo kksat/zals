@@ -84,8 +84,16 @@ pub const Settings = struct {
         self.cel_workspace_rule_files = try dupeStringArray(a, cel_cfg, "workspaceRuleFiles");
         self.cel_allow_workspace_rules = optBool(cel_cfg, "allowWorkspaceRules", false);
         try self.parseCelRuleOverrides(a, cel_cfg);
-        self.python_interpreter_path = try dupeOpt(a, if (python) |p| json_util.string(p, "interpreterPath") else null, "");
-        self.python_activation_script = try dupeOpt(a, if (python) |p| json_util.string(p, "activationScript") else null, "");
+        self.python_interpreter_path = try dupeOpt(
+            a,
+            if (python) |p| json_util.string(p, "interpreterPath") else null,
+            "",
+        );
+        self.python_activation_script = try dupeOpt(
+            a,
+            if (python) |p| json_util.string(p, "activationScript") else null,
+            "",
+        );
         self.venv_path = try dupeOpt(a, if (python) |p| json_util.string(p, "venvPath") else null, ".venv");
         self.missing_git_warning = optBool(workspace, "missingGitWarning", true);
         self.root_marker = try dupeOpt(a, if (workspace) |w| json_util.string(w, "rootMarker") else null, ".git");
@@ -128,15 +136,27 @@ pub const Settings = struct {
                                 while (oit.next()) |oe| {
                                     const k = try a.dupe(u8, oe.key_ptr.*);
                                     switch (oe.value_ptr.*) {
-                                        .bool => |bv| try opt_entries.append(a, .{ .key = k, .value = .{ .bool_v = bv } }),
-                                        .integer => |iv| try opt_entries.append(a, .{ .key = k, .value = .{ .int_v = iv } }),
-                                        .string => |sv| try opt_entries.append(a, .{ .key = k, .value = .{ .string_v = try a.dupe(u8, sv) } }),
+                                        .bool => |bv| try opt_entries.append(
+                                            a,
+                                            .{ .key = k, .value = .{ .bool_v = bv } },
+                                        ),
+                                        .integer => |iv| try opt_entries.append(
+                                            a,
+                                            .{ .key = k, .value = .{ .int_v = iv } },
+                                        ),
+                                        .string => |sv| try opt_entries.append(
+                                            a,
+                                            .{ .key = k, .value = .{ .string_v = try a.dupe(u8, sv) } },
+                                        ),
                                         .array => |av| {
                                             var sl = std.ArrayList([]const u8).empty;
                                             for (av.items) |elem| {
                                                 if (elem == .string) try sl.append(a, try a.dupe(u8, elem.string));
                                             }
-                                            try opt_entries.append(a, .{ .key = k, .value = .{ .string_list_v = try sl.toOwnedSlice(a) } });
+                                            try opt_entries.append(
+                                                a,
+                                                .{ .key = k, .value = .{ .string_list_v = try sl.toOwnedSlice(a) } },
+                                            );
                                         },
                                         else => {},
                                     }

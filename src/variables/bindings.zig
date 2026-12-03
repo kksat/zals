@@ -35,7 +35,11 @@ pub fn collect(scratch: Allocator, forest: *const yaml.Forest, kind: definitions
     };
 }
 
-fn fieldsBelow(scratch: Allocator, forest: *const yaml.Forest, roots: []const definitions.Definition) ![]const fields.Definition {
+fn fieldsBelow(
+    scratch: Allocator,
+    forest: *const yaml.Forest,
+    roots: []const definitions.Definition,
+) ![]const fields.Definition {
     var out = std.array_list.Managed(fields.Definition).init(scratch);
     try fields.below(scratch, forest, roots, &out);
     return out.items;

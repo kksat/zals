@@ -46,11 +46,17 @@ test "stdio raw blocks exclude literal fields roots and markup while later reads
         m.cursor(unrelated, "{{ other.<boundary_field> }}"),
         m.cursor(tasks, "kept {{ data['<boundary_field>'] }}"),
         m.cursor(defaults, "  <boundary_field>: boundary-value"),
-    }, raw_reads, raw_with_declarations, raw_targets, &.{ "**Variable field** `boundary_field`", "`boundary-value`" }, &.{"**Variable**"});
+    }, raw_reads, raw_with_declarations, raw_targets, &.{
+        "**Variable field** `boundary_field`",
+        "`boundary-value`",
+    }, &.{"**Variable**"});
     try session.group(&.{
         m.cursor(tasks, "tail {{ <boundary_root> }}"),
         m.cursor(defaults, "\n<boundary_root>: root-value"),
-    }, raw_root_reads, raw_root_with_declarations, raw_root_targets, &.{ "**Variable** `boundary_root`", "`root-value`" }, &.{"**Variable field**"});
+    }, raw_root_reads, raw_root_with_declarations, raw_root_targets, &.{
+        "**Variable** `boundary_root`",
+        "`root-value`",
+    }, &.{"**Variable field**"});
     try session.negatives(&.{
         m.cursor(tasks, "\n      {% <raw> %}{{ dummy.boundary_field"),
         m.cursor(tasks, "boundary_root }}{% <endraw> %} after"),
@@ -145,20 +151,32 @@ test "stdio set field targets are not reads while RHS fields and subscript selec
         m.cursor(unrelated_assignments, "{{ unrelated.<region> }}"),
         m.cursor(assignments, "preserved-set {%+ set ns.region = other.<region> +%}"),
         m.cursor(defaults, "  <region>: region-value"),
-    }, assignment_reads, assignments_with_declarations, assignment_targets, &.{ "**Variable field** `region`", "`region-value`" }, &.{ "**Variable**", "separate-root-region" });
+    }, assignment_reads, assignments_with_declarations, assignment_targets, &.{
+        "**Variable field** `region`",
+        "`region-value`",
+    }, &.{ "**Variable**", "separate-root-region" });
     try session.group(&.{
         m.cursor(assignments, "other[chooser.<selector>].region"),
         m.cursor(unrelated_assignments, "{{ unrelated.<selector> }}"),
         m.cursor(defaults, "  <selector>: selector-value"),
-    }, selector_reads, selectors_with_declarations, selector_targets, &.{ "**Variable field** `selector`", "`selector-value`" }, &.{ "**Variable**", "separate-root-selector" });
+    }, selector_reads, selectors_with_declarations, selector_targets, &.{
+        "**Variable field** `selector`",
+        "`selector-value`",
+    }, &.{ "**Variable**", "separate-root-selector" });
     try session.group(&.{
         m.cursor(assignments, "root-read {{ <region> }}"),
         m.cursor(defaults, "\n<region>: separate-root-region"),
-    }, region_root_reads, region_roots_with_declarations, region_root_targets, &.{ "**Variable** `region`", "`separate-root-region`" }, &.{ "**Variable field**", "region-value" });
+    }, region_root_reads, region_roots_with_declarations, region_root_targets, &.{
+        "**Variable** `region`",
+        "`separate-root-region`",
+    }, &.{ "**Variable field**", "region-value" });
     try session.group(&.{
         m.cursor(assignments, "root-selector {{ <selector> }}"),
         m.cursor(defaults, "\n<selector>: separate-root-selector"),
-    }, selector_root_reads, selector_roots_with_declarations, selector_root_targets, &.{ "**Variable** `selector`", "`separate-root-selector`" }, &.{ "**Variable field**", "selector-value" });
+    }, selector_root_reads, selector_roots_with_declarations, selector_root_targets, &.{
+        "**Variable** `selector`",
+        "`separate-root-selector`",
+    }, &.{ "**Variable field**", "selector-value" });
     try session.negatives(&.{
         m.cursor(assignments, "🛰 same-name {% set ns.<region> ="),
         m.cursor(assignments, "single-subscript {% set ns.<region> ="),
@@ -189,11 +207,22 @@ const Session = struct {
             std.testing.allocator.destroy(arena);
         }
         const a = arena.allocator();
-        const fixture = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/fixtures/field-lexical-boundaries-workspace", a);
+        const fixture = try std.Io.Dir.cwd().realPathFileAlloc(
+            std.testing.io,
+            "test/fixtures/field-lexical-boundaries-workspace",
+            a,
+        );
         const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
         var home = std.testing.tmpDir(.{});
         errdefer home.cleanup();
-        var client = try lsp.Client.startWithOptions(a, binary, fixture, fixture, try home.dir.realPathFileAlloc(std.testing.io, ".", a), .{ .collections_path = fixture });
+        var client = try lsp.Client.startWithOptions(
+            a,
+            binary,
+            fixture,
+            fixture,
+            try home.dir.realPathFileAlloc(std.testing.io, ".", a),
+            .{ .collections_path = fixture },
+        );
         errdefer client.deinit();
         const initialized = try client.request("initialize", .{
             .processId = @as(?i64, null),
@@ -229,7 +258,15 @@ const Session = struct {
         std.testing.allocator.destroy(self.arena);
     }
 
-    fn group(self: *Session, origins: []const m.Anchor, reads: []const m.ExpectedLocation, declarations: []const m.ExpectedLocation, targets: []const m.ExpectedLocation, contains: []const []const u8, excludes: []const []const u8) !void {
+    fn group(
+        self: *Session,
+        origins: []const m.Anchor,
+        reads: []const m.ExpectedLocation,
+        declarations: []const m.ExpectedLocation,
+        targets: []const m.ExpectedLocation,
+        contains: []const []const u8,
+        excludes: []const []const u8,
+    ) !void {
         for (origins) |origin| {
             try self.check(origin, .references, false, reads, &.{}, &.{});
             try self.check(origin, .references, true, declarations, &.{}, &.{});
@@ -249,7 +286,15 @@ const Session = struct {
         }
     }
 
-    fn check(self: *Session, origin: m.Anchor, method: m.Method, include: bool, expectations: []const m.ExpectedLocation, contains: []const []const u8, excludes: []const []const u8) !void {
+    fn check(
+        self: *Session,
+        origin: m.Anchor,
+        method: m.Method,
+        include: bool,
+        expectations: []const m.ExpectedLocation,
+        contains: []const []const u8,
+        excludes: []const []const u8,
+    ) !void {
         const a = self.arena.allocator();
         const cursor = try self.resolver.cursor(origin);
         if (!self.opened.contains(origin.path)) {
@@ -264,17 +309,27 @@ const Session = struct {
         const result = if (method == .references)
             try self.client.request("textDocument/references", .{ .textDocument = .{ .uri = cursor.uri }, .position = cursor.position, .context = .{ .includeDeclaration = include } })
         else
-            try self.client.request(try std.fmt.allocPrint(a, "textDocument/{s}", .{@tagName(method)}), .{ .textDocument = .{ .uri = cursor.uri }, .position = cursor.position });
+            try self.client.request(
+                try std.fmt.allocPrint(a, "textDocument/{s}", .{@tagName(method)}),
+                .{ .textDocument = .{ .uri = cursor.uri }, .position = cursor.position },
+            );
         self.requests += 1;
         const expected = try a.alloc(anchor.Location, expectations.len);
         for (expectations, 0..) |expectation, i| expected[i] = try self.resolver.location(expectation);
-        const actual = if (method == .hover) try hoverLocations(a, cursor.uri, result) else try parseLocations(a, result);
+        const actual = if (method == .hover) try hoverLocations(
+            a,
+            cursor.uri,
+            result,
+        ) else try parseLocations(a, result);
         if (method == .references) {
             std.mem.sort(anchor.Location, actual, {}, locationLessThan);
             std.mem.sort(anchor.Location, expected, {}, locationLessThan);
         }
         expectLocations(expected, actual) catch |err| {
-            std.debug.print("FAIL {s} (declarations={}): {s}: {s}\n", .{ @tagName(method), include, origin.snippet, @errorName(err) });
+            std.debug.print(
+                "FAIL {s} (declarations={}): {s}: {s}\n",
+                .{ @tagName(method), include, origin.snippet, @errorName(err) },
+            );
             std.debug.print("expected: {s}\nactual: {s}\n", .{ try std.json.Stringify.valueAlloc(a, expected, .{}), try std.json.Stringify.valueAlloc(a, actual, .{}) });
             self.failures += 1;
         };
@@ -304,7 +359,12 @@ fn parseLocations(a: Allocator, result: Value) ![]anchor.Location {
     }
     if (result != .array) return error.InvalidLocationResult;
     const locations = try a.alloc(anchor.Location, result.array.items.len);
-    for (result.array.items, 0..) |item, i| locations[i] = try std.json.parseFromValueLeaky(anchor.Location, a, item, .{});
+    for (result.array.items, 0..) |item, i| locations[i] = try std.json.parseFromValueLeaky(
+        anchor.Location,
+        a,
+        item,
+        .{},
+    );
     return locations;
 }
 

@@ -80,7 +80,11 @@ pub fn collectReferences(a: Allocator, forest: *const dom.Forest, out: *std.arra
     for (forest.roots) |root| try collectRefs(a, root, forest.text, out);
 }
 
-pub fn collectFieldReferences(a: Allocator, forest: *const dom.Forest, out: *std.array_list.Managed(jinja.Ident)) !void {
+pub fn collectFieldReferences(
+    a: Allocator,
+    forest: *const dom.Forest,
+    out: *std.array_list.Managed(jinja.Ident),
+) !void {
     for (forest.roots) |root| try walkRefs(a, root, forest.text, out, false, .fields);
 }
 

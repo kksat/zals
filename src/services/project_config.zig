@@ -389,7 +389,10 @@ test "config dump is lazy behind environment and file paths, then cached" {
         const vtable = exec.Runner.VTable{ .run = run };
     };
     var probe = Probe{};
-    var config = @import("ansible_config.zig").AnsibleConfig.init(testing.allocator, .{ .ptr = &probe, .vtable = &Probe.vtable });
+    var config = @import("ansible_config.zig").AnsibleConfig.init(
+        testing.allocator,
+        .{ .ptr = &probe, .vtable = &Probe.vtable },
+    );
     defer config.deinit();
     var tree = try Tree.init();
     defer tree.deinit();

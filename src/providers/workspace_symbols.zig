@@ -101,7 +101,10 @@ pub fn collect(context: *Context, v: *FileSet, query: []const u8) ![]const Info 
             },
             .task_file => {
                 const name = std.fs.path.basename(f.path);
-                const container = if (role_dir) |rd| std.fs.path.basename(rd) else relative(root, std.fs.path.dirname(f.path) orelse root);
+                const container = if (role_dir) |rd| std.fs.path.basename(rd) else relative(
+                    root,
+                    std.fs.path.dirname(f.path) orelse root,
+                );
                 if (symbols.matches(name, query)) try out.append(.{
                     .name = name,
                     .kind = .file,
@@ -197,7 +200,10 @@ fn relative(root: []const u8, path: []const u8) []const u8 {
 fn toValue(context: *Context, info: Info) !Value {
     const a = context.allocator;
     const loc: types.Location = if (info.whole_file)
-        .{ .uri = info.uri, .range = .{ .start = .{ .line = 0, .character = 0 }, .end = .{ .line = 0, .character = 0 } } }
+        .{
+            .uri = info.uri,
+            .range = .{ .start = .{ .line = 0, .character = 0 }, .end = .{ .line = 0, .character = 0 } },
+        }
     else
         try context.location(info.uri, info.start, info.end);
     var obj = json_util.obj(a);

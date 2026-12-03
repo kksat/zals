@@ -269,7 +269,10 @@ fn onInitialize(self: *Server, a: Allocator, id: Value, params: Value) !void {
         try opened.append(uri);
     }
     const has_folders = opened.items.len > 0;
-    try self.applySession(a, .{ .initialize = .{ .folders = opened.items, .config = SessionConfig.from(&self.settings) } });
+    try self.applySession(
+        a,
+        .{ .initialize = .{ .folders = opened.items, .config = SessionConfig.from(&self.settings) } },
+    );
 
     var result = json_util.obj(a);
     try result.put("capabilities", try capabilities.build(a, encoding_name, has_folders));

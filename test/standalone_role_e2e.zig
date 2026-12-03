@@ -62,7 +62,12 @@ fn standaloneRole(comptime name: []const u8, comptime ext: []const u8, vars: []c
     const symbol = symbols.array.items[0];
     try std.testing.expectEqualStrings(name, (lsp.field(symbol, "name") orelse return error.MissingSymbolName).string);
     try std.testing.expectEqual(@as(i64, 2), (lsp.field(symbol, "kind") orelse return error.MissingSymbolKind).integer);
-    const symbol_location = try std.json.parseFromValueLeaky(anchor.Location, a, lsp.field(symbol, "location") orelse return error.MissingSymbolLocation, .{});
+    const symbol_location = try std.json.parseFromValueLeaky(
+        anchor.Location,
+        a,
+        lsp.field(symbol, "location") orelse return error.MissingSymbolLocation,
+        .{},
+    );
     try std.testing.expectEqualStrings((try nav.resolver.location(m.fileStart(tasks))).uri, symbol_location.uri);
 
     // Root reads and binding keys must all return the same complete group.
@@ -158,9 +163,19 @@ fn standaloneRole(comptime name: []const u8, comptime ext: []const u8, vars: []c
     const nested_include = m.cursor(tasks, "include_tasks: <nested/check." ++ ext ++ ">");
     const shared_include = m.cursor(checks, "import_tasks: <shared." ++ ext ++ ">");
     try nav.locations("textDocument/definition", nested_include, &.{m.fileStart(checks)}, false);
-    try nav.locations("textDocument/references", nested_include, &.{m.span(tasks, "include_tasks: <nested/check." ++ ext ++ ">")}, false);
+    try nav.locations(
+        "textDocument/references",
+        nested_include,
+        &.{m.span(tasks, "include_tasks: <nested/check." ++ ext ++ ">")},
+        false,
+    );
     try nav.locations("textDocument/definition", shared_include, &.{m.fileStart("tasks/shared." ++ ext)}, false);
-    try nav.locations("textDocument/references", shared_include, &.{m.span(checks, "import_tasks: <shared." ++ ext ++ ">")}, false);
+    try nav.locations(
+        "textDocument/references",
+        shared_include,
+        &.{m.span(checks, "import_tasks: <shared." ++ ext ++ ">")},
+        false,
+    );
     std.debug.print("Standalone Role E2E ({s}): {d} navigation requests passed\n", .{ name, nav.requests });
 }
 
@@ -185,7 +200,13 @@ const Navigation = struct {
         return source;
     }
 
-    fn locations(self: *Navigation, method: []const u8, origin: m.Anchor, oracle: []const m.ExpectedLocation, include_declaration: bool) !void {
+    fn locations(
+        self: *Navigation,
+        method: []const u8,
+        origin: m.Anchor,
+        oracle: []const m.ExpectedLocation,
+        include_declaration: bool,
+    ) !void {
         const source = try self.open(origin);
         const result = try self.client.request(method, .{
             .textDocument = .{ .uri = source.uri },
@@ -196,7 +217,10 @@ const Navigation = struct {
         const actual: []anchor.Location = switch (result) {
             .null => &.{},
             .array => try std.json.parseFromValueLeaky([]anchor.Location, self.a, result, .{}),
-            .object => try self.a.dupe(anchor.Location, &.{try std.json.parseFromValueLeaky(anchor.Location, self.a, result, .{})}),
+            .object => try self.a.dupe(
+                anchor.Location,
+                &.{try std.json.parseFromValueLeaky(anchor.Location, self.a, result, .{})},
+            ),
             else => return error.InvalidLocationResult,
         };
         const expected = try self.a.alloc(anchor.Location, oracle.len);
@@ -223,12 +247,23 @@ const Navigation = struct {
             .position = source.position,
         });
         self.requests += 1;
-        errdefer std.debug.print("Hover from {s}: {s}\nactual: {f}\n", .{ origin.path, origin.snippet, std.json.fmt(result, .{}) });
-        const range = try std.json.parseFromValueLeaky(anchor.Range, self.a, lsp.field(result, "range") orelse return error.MissingHoverRange, .{});
+        errdefer std.debug.print(
+            "Hover from {s}: {s}\nactual: {f}\n",
+            .{ origin.path, origin.snippet, std.json.fmt(result, .{}) },
+        );
+        const range = try std.json.parseFromValueLeaky(
+            anchor.Range,
+            self.a,
+            lsp.field(result, "range") orelse return error.MissingHoverRange,
+            .{},
+        );
         const expected = try self.resolver.location(.{ .marked = origin });
         try std.testing.expectEqualDeep(expected.range, range);
         const contents = lsp.field(result, "contents") orelse return error.MissingHoverContents;
-        try std.testing.expectEqualStrings("markdown", (lsp.field(contents, "kind") orelse return error.MissingMarkupKind).string);
+        try std.testing.expectEqualStrings(
+            "markdown",
+            (lsp.field(contents, "kind") orelse return error.MissingMarkupKind).string,
+        );
         const markdown = (lsp.field(contents, "value") orelse return error.MissingMarkupValue).string;
         for (contains) |excerpt| try std.testing.expect(std.mem.indexOf(u8, markdown, excerpt) != null);
         for (excludes) |excerpt| try std.testing.expect(std.mem.indexOf(u8, markdown, excerpt) == null);

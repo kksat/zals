@@ -74,7 +74,10 @@ pub fn hover(context: *Context, subject: *Subject) !?types.Hover {
 
     const all = context.resolveRoles(name, path, collections);
     if (all.len == 0) {
-        return markdown(range, try std.fmt.allocPrint(a, "**Role** `{s}`\n\nNot found on the role search path.", .{name}));
+        return markdown(
+            range,
+            try std.fmt.allocPrint(a, "**Role** `{s}`\n\nNot found on the role search path.", .{name}),
+        );
     }
     return markdown(range, try roleCard(a, name, all[0]));
 }
@@ -88,7 +91,11 @@ pub fn roleCard(a: Allocator, name: []const u8, dir: []const u8) ![]const u8 {
     for ([_][]const u8{ "argument_specs.yml", "argument_specs.yaml", "main.yml", "main.yaml" }) |meta| {
         const p = try std.fs.path.join(a, &.{ dir, "meta", meta });
         if (paths.readFile(a, p, max_read_bytes)) |text| {
-            return std.fmt.allocPrint(a, "**Role** `{s}` — `meta/{s}`\n\n```yaml\n{s}\n```", .{ name, meta, paths.trimEnd(text) });
+            return std.fmt.allocPrint(
+                a,
+                "**Role** `{s}` — `meta/{s}`\n\n```yaml\n{s}\n```",
+                .{ name, meta, paths.trimEnd(text) },
+            );
         }
     }
     return std.fmt.allocPrint(a, "**Role** `{s}`\n\n`{s}`", .{ name, dir });
@@ -287,7 +294,10 @@ test "role card prefers README, then argument specs, then metadata" {
     try testing.expect(std.mem.indexOf(u8, card, "meta/main.yml") != null);
     try testing.expect(std.mem.indexOf(u8, card, "author: me") != null);
 
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "web/meta/argument_specs.yml", .data = "argument_specs: {}\n" });
+    try tmp.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "web/meta/argument_specs.yml", .data = "argument_specs: {}\n" },
+    );
     card = try roleCard(a, "web", dir);
     try testing.expect(std.mem.indexOf(u8, card, "argument_specs: {}") != null);
 

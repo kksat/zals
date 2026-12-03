@@ -92,7 +92,11 @@ pub fn hover(context: *Context, passed: Passed) !?types.Hover {
         const spec = (try parameters.optionSpecPathFrom(a, context.source(), dir, passed.entry_point, passed.names)) orelse continue;
         const name = try std.mem.join(a, ".", passed.names);
         const label = if (field) "Role parameter field" else "Role parameter";
-        const text = try std.fmt.allocPrint(a, "**{s}** `{s}` — role `{s}` (`meta/{s}`, entry point `{s}`)\n\n```yaml\n{s}\n```", .{ label, name, passed.role, spec.file, passed.entry_point, spec.yaml });
+        const text = try std.fmt.allocPrint(
+            a,
+            "**{s}** `{s}` — role `{s}` (`meta/{s}`, entry point `{s}`)\n\n```yaml\n{s}\n```",
+            .{ label, name, passed.role, spec.file, passed.entry_point, spec.yaml },
+        );
         return .{ .contents = .{ .kind = .markdown, .value = text }, .range = passed.range };
     }
     return null;

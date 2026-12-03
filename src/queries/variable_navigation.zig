@@ -84,7 +84,13 @@ pub const Query = struct {
         return if (target == .definition) parameters.definition(self.context, passed) else try parameters.implementation(self.context, passed);
     }
 
-    fn namedLocations(self: *Query, subject: *Subject, name: []const u8, group: Group, target: Target) ![]const types.Location {
+    fn namedLocations(
+        self: *Query,
+        subject: *Subject,
+        name: []const u8,
+        group: Group,
+        target: Target,
+    ) ![]const types.Location {
         const context = self.context;
         const a = context.allocator;
         var out = std.array_list.Managed(types.Location).init(a);
@@ -101,7 +107,12 @@ pub const Query = struct {
         const a = context.allocator;
         const set = try context.searchFiles(uri);
         const reachable = try context.reachableFiles(set, try context.pathOf(uri));
-        return if (group == .root) try view.definitions(a, set.files, name, reachable) else try view.fieldDefinitions(a, set.files, name, reachable);
+        return if (group == .root) try view.definitions(
+            a,
+            set.files,
+            name,
+            reachable,
+        ) else try view.fieldDefinitions(a, set.files, name, reachable);
     }
 
     /// Passed-key contracts never narrow references: ordinary root name and
@@ -176,7 +187,13 @@ pub const Query = struct {
         return current;
     }
 
-    fn namedReferences(self: *Query, subject: *Subject, name: []const u8, group: Group, include_declaration: bool) ![]const types.Location {
+    fn namedReferences(
+        self: *Query,
+        subject: *Subject,
+        name: []const u8,
+        group: Group,
+        include_declaration: bool,
+    ) ![]const types.Location {
         const context = self.context;
         const a = context.allocator;
         const set = try context.searchFiles(subject.doc.uri);
@@ -204,12 +221,22 @@ pub const Query = struct {
     pub fn fieldHover(self: *Query, subject: *Subject) !?types.Hover {
         const current = (try self.occurrence(subject, .field)) orelse return null;
         if (try self.parameterHover(subject, true)) |result| return result;
-        return try self.hoverName(subject, current.name, subject.doc.rangeFromOffsets(current.start, current.end), .field);
+        return try self.hoverName(
+            subject,
+            current.name,
+            subject.doc.rangeFromOffsets(current.start, current.end),
+            .field,
+        );
     }
 
     pub fn rootHover(self: *Query, subject: *Subject) !?types.Hover {
         const current = (try self.occurrence(subject, .root)) orelse return null;
-        return try self.hoverName(subject, current.name, subject.doc.rangeFromOffsets(current.start, current.end), .root);
+        return try self.hoverName(
+            subject,
+            current.name,
+            subject.doc.rangeFromOffsets(current.start, current.end),
+            .root,
+        );
     }
 
     pub fn parameterHover(self: *Query, subject: *Subject, field: bool) !?types.Hover {
@@ -229,7 +256,12 @@ pub const Query = struct {
         const root = if (set.scope == .workspace) set.root else null;
         const text = if (entries.len == 0)
             if (group == .root) try std.fmt.allocPrint(a, "**Variable** `{s}`\n\nNo definition found in the Workspace.", .{name}) else try std.fmt.allocPrint(a, "**Variable field** `{s}`\n\nNo definition found in the searched files.", .{name})
-        else if (group == .root) try presentation.render(a, name, entries, root) else try presentation.renderField(a, name, entries, root);
+        else if (group == .root) try presentation.render(
+            a,
+            name,
+            entries,
+            root,
+        ) else try presentation.renderField(a, name, entries, root);
         return .{ .contents = .{ .kind = .markdown, .value = text }, .range = range };
     }
 };

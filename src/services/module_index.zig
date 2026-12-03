@@ -39,7 +39,11 @@ pub const Index = struct {
         // Collection discovery is filesystem-only, even without ansible on PATH.
         for (collections_paths) |p| self.scanCollections(a, @import("project_config.zig").collectionPathRoot(p));
 
-        const ver = self.runner.runWithOptions(self.allocator, &.{ "ansible", "--version" }, self.execution) catch return;
+        const ver = self.runner.runWithOptions(
+            self.allocator,
+            &.{ "ansible", "--version" },
+            self.execution,
+        ) catch return;
         defer ver.deinit(self.allocator);
         const module_search = versionField(ver.stdout, "configured module search path");
         const ansible_location = versionField(ver.stdout, "ansible python module location");

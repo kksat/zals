@@ -22,11 +22,25 @@ pub const Client = struct {
         return startWithOptions(a, binary, fixture, deps, home, .{});
     }
 
-    pub fn startWithOptions(a: Allocator, binary: []const u8, fixture: []const u8, deps: []const u8, home: []const u8, options: StartOptions) !Client {
+    pub fn startWithOptions(
+        a: Allocator,
+        binary: []const u8,
+        fixture: []const u8,
+        deps: []const u8,
+        home: []const u8,
+        options: StartOptions,
+    ) !Client {
         var env = try std.process.Environ.createMap(std.testing.environ, a);
         defer env.deinit();
-        const collection_paths = options.collections_path orelse try std.fmt.allocPrint(a, "{s}{c}{s}", .{ fixture, std.fs.path.delimiter, deps });
-        if (collection_paths.len > 0) try env.put("ANSIBLE_COLLECTIONS_PATH", collection_paths) else _ = env.orderedRemove("ANSIBLE_COLLECTIONS_PATH");
+        const collection_paths = options.collections_path orelse try std.fmt.allocPrint(
+            a,
+            "{s}{c}{s}",
+            .{ fixture, std.fs.path.delimiter, deps },
+        );
+        if (collection_paths.len > 0) try env.put(
+            "ANSIBLE_COLLECTIONS_PATH",
+            collection_paths,
+        ) else _ = env.orderedRemove("ANSIBLE_COLLECTIONS_PATH");
         _ = env.orderedRemove("ANSIBLE_COLLECTIONS_PATHS");
         try env.put("ANSIBLE_ROLES_PATH", try std.fs.path.join(a, &.{ fixture, "roles" }));
         if (options.use_fixture_config) {

@@ -68,9 +68,15 @@ test "role parameter navigation prefers unsaved argument specs" {
     const end = lsp.field(range, "end") orelse return error.MissingRangeEnd;
     // Independently written coordinates in the controlled unsaved buffer.
     try std.testing.expectEqual(@as(i64, 5), (lsp.field(start, "line") orelse return error.MissingLine).integer);
-    try std.testing.expectEqual(@as(i64, 6), (lsp.field(start, "character") orelse return error.MissingCharacter).integer);
+    try std.testing.expectEqual(
+        @as(i64, 6),
+        (lsp.field(start, "character") orelse return error.MissingCharacter).integer,
+    );
     try std.testing.expectEqual(@as(i64, 5), (lsp.field(end, "line") orelse return error.MissingLine).integer);
-    try std.testing.expectEqual(@as(i64, 17), (lsp.field(end, "character") orelse return error.MissingCharacter).integer);
+    try std.testing.expectEqual(
+        @as(i64, 17),
+        (lsp.field(end, "character") orelse return error.MissingCharacter).integer,
+    );
     const hover = try client.request("textDocument/hover", params);
     const contents = lsp.field(hover, "contents") orelse return error.MissingHoverContents;
     const text = lsp.field(contents, "value") orelse return error.MissingMarkupValue;

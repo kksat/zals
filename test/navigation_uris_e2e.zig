@@ -67,7 +67,13 @@ test "stdio navigation can follow a returned escaped file URI" {
         .textDocument = .{ .uri = invocation.uri },
         .position = invocation.position,
     });
-    try expectFileStart(a, fixture, "escaped %20#roles/uri_escaped/tasks/main.yml", "escaped%20%2520%23roles/uri_escaped/tasks/main.yml", implementation);
+    try expectFileStart(
+        a,
+        fixture,
+        "escaped %20#roles/uri_escaped/tasks/main.yml",
+        "escaped%20%2520%23roles/uri_escaped/tasks/main.yml",
+        implementation,
+    );
     const returned = try parseLocation(a, implementation);
     // Open the exact URI the server returned, as an editor would. Only the
     // cursor position comes from the named static snippet, not server output.
@@ -80,7 +86,13 @@ test "stdio navigation can follow a returned escaped file URI" {
         .textDocument = .{ .uri = returned.uri },
         .position = source.position,
     });
-    try expectFileStart(a, fixture, "escaped %20#roles/uri_escaped/tasks/next.yml", "escaped%20%2520%23roles/uri_escaped/tasks/next.yml", next);
+    try expectFileStart(
+        a,
+        fixture,
+        "escaped %20#roles/uri_escaped/tasks/next.yml",
+        "escaped%20%2520%23roles/uri_escaped/tasks/next.yml",
+        next,
+    );
 }
 
 const NavigationCase = struct {
@@ -102,7 +114,10 @@ fn checkNavigation(case: NavigationCase) !void {
     defer home_dir.cleanup();
     const home = try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a);
     const roles = if (case.absolute_paths) try std.fs.path.join(a, &.{ fixture, case.roles_path }) else case.roles_path;
-    const collections = if (case.absolute_paths) try std.fs.path.join(a, &.{ fixture, "collection-path" }) else "collection-path";
+    const collections = if (case.absolute_paths) try std.fs.path.join(
+        a,
+        &.{ fixture, "collection-path" },
+    ) else "collection-path";
     var client = try startClient(a, fixture, home, roles, collections);
     defer client.deinit();
     try initialize(a, &client, fixture);
@@ -111,8 +126,16 @@ fn checkNavigation(case: NavigationCase) !void {
     const source = try resolver.cursor(.{ .path = "workspace/site.yml", .snippet = case.snippet });
     try openDocument(&client, resolver, "workspace/site.yml", source.uri);
     const cases = [_]struct { method: []const u8, target: []const u8, uri_path: []const u8 }{
-        .{ .method = "textDocument/definition", .target = case.definition, .uri_path = case.definition_uri_path orelse case.definition },
-        .{ .method = "textDocument/implementation", .target = case.implementation, .uri_path = case.implementation_uri_path orelse case.implementation },
+        .{
+            .method = "textDocument/definition",
+            .target = case.definition,
+            .uri_path = case.definition_uri_path orelse case.definition,
+        },
+        .{
+            .method = "textDocument/implementation",
+            .target = case.implementation,
+            .uri_path = case.implementation_uri_path orelse case.implementation,
+        },
     };
     var failures: usize = 0;
     for (cases) |request| {
@@ -130,7 +153,13 @@ fn checkNavigation(case: NavigationCase) !void {
 
 // Only process setup is local: reuse the stdio framing, timeout, JSON-RPC error
 // handling, and index barrier from the shared client without changing its API.
-fn startClient(a: Allocator, fixture: []const u8, home: []const u8, roles: []const u8, collections: []const u8) !lsp.Client {
+fn startClient(
+    a: Allocator,
+    fixture: []const u8,
+    home: []const u8,
+    roles: []const u8,
+    collections: []const u8,
+) !lsp.Client {
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
     var env = try std.process.Environ.createMap(std.testing.environ, a);
     defer env.deinit();

@@ -123,7 +123,12 @@ pub const VarFileLoad = struct {
 /// `vars_files` and `include_vars` targets with their source kind, resolved
 /// like file navigation: from the source file, its Role vars directory, then
 /// the Workspace root.
-pub fn varFileLoads(allocator: Allocator, forest: *const dom.Forest, file_path: []const u8, root: ?[]const u8) ![]const VarFileLoad {
+pub fn varFileLoads(
+    allocator: Allocator,
+    forest: *const dom.Forest,
+    file_path: []const u8,
+    root: ?[]const u8,
+) ![]const VarFileLoad {
     var out = std.array_list.Managed(VarFileLoad).init(allocator);
     // Map-root documents are variable/metadata data. Actual play/task files
     // start with a sequence; nested directive-looking values stay data.
@@ -134,7 +139,12 @@ pub fn varFileLoads(allocator: Allocator, forest: *const dom.Forest, file_path: 
 }
 
 /// Absolute paths without provenance, for callers that only need the file set.
-pub fn varFileTargets(allocator: Allocator, forest: *const dom.Forest, file_path: []const u8, root: ?[]const u8) ![]const []const u8 {
+pub fn varFileTargets(
+    allocator: Allocator,
+    forest: *const dom.Forest,
+    file_path: []const u8,
+    root: ?[]const u8,
+) ![]const []const u8 {
     const loads = try varFileLoads(allocator, forest, file_path, root);
     const paths = try allocator.alloc([]const u8, loads.len);
     for (loads, 0..) |load, i| paths[i] = load.path;
@@ -250,8 +260,14 @@ test "file kind is based on the actual Role root, not the directory name alone" 
     try testing.expectEqual(FileKind.role_meta, fileKind("/w/roles/r/meta/main.yml", "/w/roles/r"));
     try testing.expectEqual(FileKind.role_tasks, fileKind("/w/roles/r/tasks/main.yml", "/w/roles/r"));
     try testing.expectEqual(FileKind.role_handlers, fileKind("/w/roles/r/handlers/sub/more.yml", "/w/roles/r"));
-    try testing.expectEqual(FileKind.role_defaults, fileKind("/w/standalone/defaults/main/settings.yml", "/w/standalone"));
-    try testing.expectEqual(FileKind.role_vars, fileKind("/w/standalone/vars/main/nested/settings.yaml", "/w/standalone"));
+    try testing.expectEqual(
+        FileKind.role_defaults,
+        fileKind("/w/standalone/defaults/main/settings.yml", "/w/standalone"),
+    );
+    try testing.expectEqual(
+        FileKind.role_vars,
+        fileKind("/w/standalone/vars/main/nested/settings.yaml", "/w/standalone"),
+    );
     try testing.expectEqual(FileKind.general, fileKind("/w/standalone-other/defaults/main.yml", "/w/standalone"));
     try testing.expectEqual(FileKind.role_tasks, fileKind("/w/standalone/tasks/vars/data.yml", "/w/standalone"));
     try testing.expectEqual(FileKind.general, fileKind("/w/standalone/meta/nested/data.yml", "/w/standalone"));
@@ -281,7 +297,10 @@ test "Variable file locations are an allowlist, not every map-rooted file" {
     }) |path| try testing.expectEqual(FileKind.general, fileKind(path, null));
     // Inside a Role only its own defaults/ and vars/ are Variable files.
     try testing.expectEqual(FileKind.general, fileKind("/w/roles/r/templates/vars/app.yml.j2", "/w/roles/r"));
-    try testing.expectEqual(FileKind.vars_file, fileKind("/w/roles/r/molecule/default/group_vars/all.yml", "/w/roles/r"));
+    try testing.expectEqual(
+        FileKind.vars_file,
+        fileKind("/w/roles/r/molecule/default/group_vars/all.yml", "/w/roles/r"),
+    );
 }
 
 test "data-shaped file references do not become variable loads (D8 compatibility)" {

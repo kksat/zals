@@ -40,7 +40,12 @@ pub const Catalog = struct {
         for (mappings, 0..) |m, i| {
             if (endsWithIgnoreCase(path, m.suffix)) {
                 if (self.parsed[i] == null) {
-                    self.parsed[i] = std.json.parseFromSliceLeaky(Value, self.arena.allocator(), m.bytes, .{}) catch return null;
+                    self.parsed[i] = std.json.parseFromSliceLeaky(
+                        Value,
+                        self.arena.allocator(),
+                        m.bytes,
+                        .{},
+                    ) catch return null;
                 }
                 return self.parsed[i];
             }

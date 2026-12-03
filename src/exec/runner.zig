@@ -39,14 +39,24 @@ pub const Runner = struct {
 
     pub const VTable = struct {
         run: *const fn (ptr: *anyopaque, allocator: Allocator, argv: []const []const u8) anyerror!Result,
-        run_with_options: ?*const fn (ptr: *anyopaque, allocator: Allocator, argv: []const []const u8, options: Options) anyerror!Result = null,
+        run_with_options: ?*const fn (
+            ptr: *anyopaque,
+            allocator: Allocator,
+            argv: []const []const u8,
+            options: Options,
+        ) anyerror!Result = null,
     };
 
     pub fn run(self: Runner, allocator: Allocator, argv: []const []const u8) anyerror!Result {
         return self.runWithOptions(allocator, argv, .{});
     }
 
-    pub fn runWithOptions(self: Runner, allocator: Allocator, argv: []const []const u8, options: Options) anyerror!Result {
+    pub fn runWithOptions(
+        self: Runner,
+        allocator: Allocator,
+        argv: []const []const u8,
+        options: Options,
+    ) anyerror!Result {
         var bound = options;
         bound.cancel = options.cancel orelse self.cancel;
         try checkCancelled(bound.cancel);
@@ -99,7 +109,10 @@ pub const Posix = struct {
 
         while (true) {
             try checkCancelled(options.cancel);
-            multi_reader.fill(1, .{ .duration = .{ .raw = .{ .nanoseconds = cancel_interval_ns }, .clock = .awake } }) catch |err| switch (err) {
+            multi_reader.fill(
+                1,
+                .{ .duration = .{ .raw = .{ .nanoseconds = cancel_interval_ns }, .clock = .awake } },
+            ) catch |err| switch (err) {
                 error.EndOfStream => {},
                 error.Timeout => {},
                 else => return err,

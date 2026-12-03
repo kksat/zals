@@ -210,20 +210,38 @@ pub const Cache = struct {
         entry.facts = try facts_mod.extractDocumentIn(a, root, path, doc.bytes());
     }
 
-    pub fn overlayFacts(self: *Cache, context: *Context, root: ?[]const u8, path: []const u8, uri: []const u8) !facts_mod.Facts {
+    pub fn overlayFacts(
+        self: *Cache,
+        context: *Context,
+        root: ?[]const u8,
+        path: []const u8,
+        uri: []const u8,
+    ) !facts_mod.Facts {
         if (!discover.isAnsibleFile(std.fs.path.basename(path))) return .{};
         const entry = try self.docEntry(uri);
         try refresh(entry, context, root, path, uri);
         return entry.facts;
     }
 
-    pub fn documentFacts(self: *Cache, context: *Context, root: ?[]const u8, path: []const u8, uri: []const u8) !facts_mod.Facts {
+    pub fn documentFacts(
+        self: *Cache,
+        context: *Context,
+        root: ?[]const u8,
+        path: []const u8,
+        uri: []const u8,
+    ) !facts_mod.Facts {
         const entry = try self.docEntry(uri);
         try refresh(entry, context, root, path, uri);
         return entry.facts;
     }
 
-    pub fn dependencyFacts(self: *Cache, context: *Context, root: ?[]const u8, path: []const u8, uri: []const u8) !facts_mod.Facts {
+    pub fn dependencyFacts(
+        self: *Cache,
+        context: *Context,
+        root: ?[]const u8,
+        path: []const u8,
+        uri: []const u8,
+    ) !facts_mod.Facts {
         const entry = try self.docEntry(uri);
         try refresh(entry, context, root, path, uri);
         if (entry.dependency) |found| return found;

@@ -19,7 +19,11 @@ const Session = struct {
         arena.* = std.heap.ArenaAllocator.init(std.testing.allocator);
         errdefer arena.deinit();
         const a = arena.allocator();
-        const fixture = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/fixtures/collection-symbols-workspace", a);
+        const fixture = try std.Io.Dir.cwd().realPathFileAlloc(
+            std.testing.io,
+            "test/fixtures/collection-symbols-workspace",
+            a,
+        );
         const deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a);
         const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
         var home = std.testing.tmpDir(.{});
@@ -207,10 +211,26 @@ test "metadata collection layouts share role identity and containers" {
 test "collection definitions target real metadata in every supported layout" {
     var session = try Session.start();
     defer session.deinit();
-    try session.navigation("textDocument/definition", m.cursor("site.yml", "- <contract.standard>.standard_role"), &.{"ansible_collections/contract/standard/galaxy.yml"});
-    try session.navigation("textDocument/definition", m.cursor("site.yml", "- <contract.dotted>.dotted_role"), &.{"ansible_collections/contract.dotted/galaxy.yml"});
-    try session.navigation("textDocument/definition", m.cursor("site.yml", "- <contract.arbitrary>.arbitrary_role"), &.{"ansible_collections/unusual/deep/content/galaxy.yaml"});
-    try session.navigation("textDocument/definition", m.cursor("site.yml", "- <contract.root>.root_role"), &.{"galaxy.yaml"});
+    try session.navigation(
+        "textDocument/definition",
+        m.cursor("site.yml", "- <contract.standard>.standard_role"),
+        &.{"ansible_collections/contract/standard/galaxy.yml"},
+    );
+    try session.navigation(
+        "textDocument/definition",
+        m.cursor("site.yml", "- <contract.dotted>.dotted_role"),
+        &.{"ansible_collections/contract.dotted/galaxy.yml"},
+    );
+    try session.navigation(
+        "textDocument/definition",
+        m.cursor("site.yml", "- <contract.arbitrary>.arbitrary_role"),
+        &.{"ansible_collections/unusual/deep/content/galaxy.yaml"},
+    );
+    try session.navigation(
+        "textDocument/definition",
+        m.cursor("site.yml", "- <contract.root>.root_role"),
+        &.{"galaxy.yaml"},
+    );
 }
 
 test "role symbols retain short names but match their collection-qualified identity" {
@@ -256,7 +276,13 @@ test "unsaved metadata edits update collection symbols and FQCN role identity" {
     const from = m.cursor("site.yml", "- <contract.root.root_role>");
     try session.navigation("textDocument/implementation", from, &.{});
     const source = try session.resolver.cursor(from);
-    const edited = try std.mem.replaceOwned(u8, session.resolver.allocator, try session.resolver.readText("site.yml"), "contract.root.root_role", "contract.edit.root_role");
+    const edited = try std.mem.replaceOwned(
+        u8,
+        session.resolver.allocator,
+        try session.resolver.readText("site.yml"),
+        "contract.root.root_role",
+        "contract.edit.root_role",
+    );
     try session.client.notify("textDocument/didChange", .{
         .textDocument = .{ .uri = source.uri, .version = @as(u32, 2) },
         .contentChanges = &.{.{ .text = edited }},
@@ -382,7 +408,11 @@ test "opened or watched venv and nested files never enter Workspace symbols" {
 test "Installed role and module sources remain outside Workspace symbols even when opened" {
     var session = try Session.start();
     defer session.deinit();
-    try session.navigation("textDocument/implementation", m.cursor("installed-sites.yml", "- <fixture.metrics.report>"), &.{"@deps/ansible_collections/fixture/metrics/roles/report/tasks/main.yml"});
+    try session.navigation(
+        "textDocument/implementation",
+        m.cursor("installed-sites.yml", "- <fixture.metrics.report>"),
+        &.{"@deps/ansible_collections/fixture/metrics/roles/report/tasks/main.yml"},
+    );
     const module_path = "@deps/ansible_collections/fixture/metrics/plugins/modules/record.py";
     const module_source = try session.resolver.location(.{ .file_start = module_path });
     try session.client.notify("textDocument/didOpen", .{ .textDocument = .{

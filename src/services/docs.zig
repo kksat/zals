@@ -229,7 +229,12 @@ pub const DocsLibrary = struct {
     }
 
     /// Resolve `name` as an FQCN, `ansible.builtin.*`, or a declared collection.
-    pub fn findModuleInContext(self: *DocsLibrary, arena: Allocator, name: []const u8, collections: []const []const u8) ?Module {
+    pub fn findModuleInContext(
+        self: *DocsLibrary,
+        arena: Allocator,
+        name: []const u8,
+        collections: []const []const u8,
+    ) ?Module {
         if (self.findModule(name)) |m| return m;
         if (std.mem.indexOfScalar(u8, name, '.') != null) return null;
 

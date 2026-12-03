@@ -87,7 +87,12 @@ pub const Docs = struct {
     vtable: *const VTable,
 
     pub const VTable = struct {
-        find_in_context: *const fn (ptr: *anyopaque, arena: Allocator, name: []const u8, collections: []const []const u8) ?docs.Module,
+        find_in_context: *const fn (
+            ptr: *anyopaque,
+            arena: Allocator,
+            name: []const u8,
+            collections: []const []const u8,
+        ) ?docs.Module,
         has_name: *const fn (ptr: *anyopaque, name: []const u8) bool,
         write_fqcns: *const fn (ptr: *anyopaque, out: *std.array_list.Managed([]const u8)) anyerror!void,
     };

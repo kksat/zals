@@ -108,16 +108,30 @@ test "passed field actions and Workspace references prefer changed schema and va
     try change(&client, vars_uri, unsaved_vars);
 
     // Exact independently written UTF-16 spans in the controlled buffers.
-    const schema: anchor.Location = .{ .uri = spec_uri, .range = .{ .start = .{ .line = 11, .character = 15 }, .end = .{ .line = 11, .character = 26 } } };
-    const concrete: anchor.Location = .{ .uri = vars_uri, .range = .{ .start = .{ .line = 4, .character = 5 }, .end = .{ .line = 4, .character = 16 } } };
+    const schema: anchor.Location = .{
+        .uri = spec_uri,
+        .range = .{ .start = .{ .line = 11, .character = 15 }, .end = .{ .line = 11, .character = 26 } },
+    };
+    const concrete: anchor.Location = .{
+        .uri = vars_uri,
+        .range = .{ .start = .{ .line = 4, .character = 5 }, .end = .{ .line = 4, .character = 16 } },
+    };
     const params = .{ .textDocument = .{ .uri = caller.uri }, .position = caller.position };
     try expectLocations(&.{schema}, try locations(a, try client.request("textDocument/definition", params)));
     const default_location = try resolver.location(m.span(receiver ++ "defaults/main.yml",
         \\    <region_name>: receiver-region-default
     ));
-    try expectLocations(&.{ concrete, default_location }, try locations(a, try client.request("textDocument/implementation", params)));
+    try expectLocations(
+        &.{ concrete, default_location },
+        try locations(a, try client.request("textDocument/implementation", params)),
+    );
     const hover = try client.request("textDocument/hover", params);
-    const hover_range = try std.json.parseFromValueLeaky(anchor.Range, a, lsp.field(hover, "range") orelse return error.MissingHoverRange, .{});
+    const hover_range = try std.json.parseFromValueLeaky(
+        anchor.Range,
+        a,
+        lsp.field(hover, "range") orelse return error.MissingHoverRange,
+        .{},
+    );
     const caller_location = try resolver.location(m.span(play, "            <region_name>: passed-main-region"));
     try std.testing.expectEqualDeep(caller_location.range, hover_range);
     const contents = lsp.field(hover, "contents") orelse return error.MissingContents;
@@ -202,7 +216,11 @@ fn calleeLoadScenario(load_path: []const u8, buffer: []const u8, expected_range:
     const loaded_uri = try std.fmt.allocPrint(a, "file://{s}/{s}", .{ fixture, load_path });
     try open(&client, tasks_uri, try resolver.readText(receiver ++ "tasks/main.yml"));
     try open(&client, loaded_uri, try resolver.readText(load_path));
-    try change(&client, tasks_uri, try std.fmt.allocPrint(a, "- name: Unsaved callee load outside its conventional directories\n  include_vars: ../../../../../../{s}\n", .{load_path}));
+    try change(&client, tasks_uri, try std.fmt.allocPrint(a,
+        \\- name: Unsaved callee load outside its conventional directories
+        \\  include_vars: ../../../../../../{s}
+        \\
+    , .{load_path}));
     try change(&client, loaded_uri, buffer);
     // Independently authored original-buffer UTF-16 coordinates, not learned
     // from the response. Include-vars precedence precedes role vars/defaults.
@@ -211,15 +229,24 @@ fn calleeLoadScenario(load_path: []const u8, buffer: []const u8, expected_range:
     const default = try resolver.location(m.span(receiver ++ "defaults/main.yml",
         \\    <region_name>: receiver-region-default
     ));
-    const response = try client.request("textDocument/implementation", .{ .textDocument = .{ .uri = caller.uri }, .position = caller.position });
+    const response = try client.request(
+        "textDocument/implementation",
+        .{ .textDocument = .{ .uri = caller.uri }, .position = caller.position },
+    );
     try expectLocations(&.{ loaded, variable, default }, try locations(a, response));
 }
 
 fn open(client: *lsp.Client, uri: []const u8, text: []const u8) !void {
-    try client.notify("textDocument/didOpen", .{ .textDocument = .{ .uri = uri, .languageId = "yaml", .version = @as(u32, 1), .text = text } });
+    try client.notify(
+        "textDocument/didOpen",
+        .{ .textDocument = .{ .uri = uri, .languageId = "yaml", .version = @as(u32, 1), .text = text } },
+    );
 }
 fn change(client: *lsp.Client, uri: []const u8, text: []const u8) !void {
-    try client.notify("textDocument/didChange", .{ .textDocument = .{ .uri = uri, .version = @as(u32, 2) }, .contentChanges = &.{.{ .text = text }} });
+    try client.notify(
+        "textDocument/didChange",
+        .{ .textDocument = .{ .uri = uri, .version = @as(u32, 2) }, .contentChanges = &.{.{ .text = text }} },
+    );
 }
 fn resolve(a: Allocator, resolver: anchor.Resolver, sites: []const m.ExpectedLocation) ![]anchor.Location {
     const out = try a.alloc(anchor.Location, sites.len);

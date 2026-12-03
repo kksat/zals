@@ -31,11 +31,22 @@ const Candidate = struct {
 
 /// Presentation selects candidates before any source reads or descriptions.
 /// Keep all metadata entries so render's totals and truncation remain exact.
-pub fn bindingEntries(a: Allocator, cache: *descriptions.Cache, defs: []const view.Occurrence, files: []const view.File) ![]const Entry {
+pub fn bindingEntries(
+    a: Allocator,
+    cache: *descriptions.Cache,
+    defs: []const view.Occurrence,
+    files: []const view.File,
+) ![]const Entry {
     const candidates = try a.alloc(Candidate, defs.len);
     for (defs, 0..) |def, i| {
         const file = view.find(files, def.path) orelse unreachable;
-        candidates[i] = .{ .uri = def.uri, .start = def.start, .site = def.site, .reachable = def.reachable, .facts = &file.facts };
+        candidates[i] = .{
+            .uri = def.uri,
+            .start = def.start,
+            .site = def.site,
+            .reachable = def.reachable,
+            .facts = &file.facts,
+        };
     }
     return listedEntries(a, cache, candidates);
 }
@@ -47,7 +58,13 @@ fn listedEntries(a: Allocator, cache: *descriptions.Cache, candidates: []const C
     };
     const entries = try a.alloc(Entry, candidates.len);
     for (candidates, 0..) |candidate, i| {
-        entries[i] = .{ .uri = candidate.uri, .line = 1, .site = candidate.site, .value = null, .reachable = candidate.reachable };
+        entries[i] = .{
+            .uri = candidate.uri,
+            .line = 1,
+            .site = candidate.site,
+            .value = null,
+            .reachable = candidate.reachable,
+        };
         // Active + twenty shadowed, and twenty elsewhere. Hidden entries are
         // count-only placeholders and are never passed to line().
         const listed = if (i < reachable) i == 0 or i - 1 < max_listed else i - reachable < max_listed;
@@ -68,7 +85,13 @@ pub fn renderField(a: Allocator, name: []const u8, entries: []const Entry, root:
     return renderNamed(a, "Variable field", name, entries, root);
 }
 
-fn renderNamed(a: Allocator, label: []const u8, name: []const u8, entries: []const Entry, root: ?[]const u8) ![]const u8 {
+fn renderNamed(
+    a: Allocator,
+    label: []const u8,
+    name: []const u8,
+    entries: []const Entry,
+    root: ?[]const u8,
+) ![]const u8 {
     var aw = std.Io.Writer.Allocating.init(a);
     const out = &aw.writer;
     try out.print("**{s}** `{s}`\n", .{ label, name });
@@ -200,12 +223,35 @@ test "render lists active, shadowed, and elsewhere" {
     defer arena.deinit();
     const a = arena.allocator();
     const entries = [_]Entry{
-        .{ .uri = "file:///w/playbooks/vars/prod.yml", .line = 1, .site = .vars_files, .value = "5433", .reachable = true },
-        .{ .uri = "file:///w/roles/db/defaults/main.yml", .line = 1, .site = .role_defaults, .value = "5432", .reachable = true },
-        .{ .uri = "file:///w/roles/web/defaults/main.yml", .line = 1, .site = .role_defaults, .value = "80", .reachable = false },
+        .{
+            .uri = "file:///w/playbooks/vars/prod.yml",
+            .line = 1,
+            .site = .vars_files,
+            .value = "5433",
+            .reachable = true,
+        },
+        .{
+            .uri = "file:///w/roles/db/defaults/main.yml",
+            .line = 1,
+            .site = .role_defaults,
+            .value = "5432",
+            .reachable = true,
+        },
+        .{
+            .uri = "file:///w/roles/web/defaults/main.yml",
+            .line = 1,
+            .site = .role_defaults,
+            .value = "80",
+            .reachable = false,
+        },
     };
     const md = try render(a, "db_port", &entries, "/w");
-    try testing.expect(std.mem.indexOf(u8, md, "**Active:** `5433` — `playbooks/vars/prod.yml:1` (vars_files)") != null);
+    try testing.expect(std.mem.indexOf(u8, md,
+        \\**Active:** `5433` — `playbooks/vars/prod.yml:1` (vars_files)
+    ) != null);
     try testing.expect(std.mem.indexOf(u8, md, "**Shadowed:**\n- `5432` — `roles/db/defaults/main.yml:1`") != null);
-    try testing.expect(std.mem.indexOf(u8, md, "**Elsewhere in the Workspace:**\n- `80` — `roles/web/defaults/main.yml:1`") != null);
+    try testing.expect(std.mem.indexOf(u8, md,
+        \\**Elsewhere in the Workspace:**
+        \\- `80` — `roles/web/defaults/main.yml:1`
+    ) != null);
 }

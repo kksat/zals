@@ -275,7 +275,10 @@ test "installed collection files are recognized by their manifest" {
     defer tmp.cleanup();
     try tmp.dir.createDirPath(std.testing.io, "collections/ansible_collections/acme/installed/roles/r/tasks");
     try tmp.dir.createDirPath(std.testing.io, "collections/ansible_collections/acme/source/roles/r/tasks");
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "collections/ansible_collections/acme/installed/MANIFEST.json", .data = "{}" });
+    try tmp.dir.writeFile(
+        std.testing.io,
+        .{ .sub_path = "collections/ansible_collections/acme/installed/MANIFEST.json", .data = "{}" },
+    );
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const root = try tmp.dir.realPathFileAlloc(std.testing.io, ".", arena.allocator());

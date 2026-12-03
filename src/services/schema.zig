@@ -309,17 +309,29 @@ test "anyOf oneOf not combinators without diagnostic allocation churn" {
 
     const good_str = try std.json.parseFromSlice(Value, allocator, "{\"val\":\"allowed\"}", .{});
     defer good_str.deinit();
-    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), parsed_schema.value, good_str.value)).len);
+    try std.testing.expectEqual(
+        @as(usize, 0),
+        (try validate(arena.allocator(), parsed_schema.value, good_str.value)).len,
+    );
 
     const good_int = try std.json.parseFromSlice(Value, allocator, "{\"val\":42}", .{});
     defer good_int.deinit();
-    try std.testing.expectEqual(@as(usize, 0), (try validate(arena.allocator(), parsed_schema.value, good_int.value)).len);
+    try std.testing.expectEqual(
+        @as(usize, 0),
+        (try validate(arena.allocator(), parsed_schema.value, good_int.value)).len,
+    );
 
     const bad_not = try std.json.parseFromSlice(Value, allocator, "{\"val\":\"forbidden\"}", .{});
     defer bad_not.deinit();
-    try std.testing.expectEqual(@as(usize, 1), (try validate(arena.allocator(), parsed_schema.value, bad_not.value)).len);
+    try std.testing.expectEqual(
+        @as(usize, 1),
+        (try validate(arena.allocator(), parsed_schema.value, bad_not.value)).len,
+    );
 
     const bad_any = try std.json.parseFromSlice(Value, allocator, "{\"val\":\"UPPER\"}", .{});
     defer bad_any.deinit();
-    try std.testing.expectEqual(@as(usize, 1), (try validate(arena.allocator(), parsed_schema.value, bad_any.value)).len);
+    try std.testing.expectEqual(
+        @as(usize, 1),
+        (try validate(arena.allocator(), parsed_schema.value, bad_any.value)).len,
+    );
 }

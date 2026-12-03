@@ -73,7 +73,13 @@ fn assertCapabilities(result: Value) !void {
     }
 }
 
-fn runCase(a: Allocator, client: *lsp.Client, resolver: anchor.Resolver, opened: *std.StringHashMap(void), case: m.Case) !bool {
+fn runCase(
+    a: Allocator,
+    client: *lsp.Client,
+    resolver: anchor.Resolver,
+    opened: *std.StringHashMap(void),
+    case: m.Case,
+) !bool {
     const source = try resolver.cursor(case.from);
     // LSP navigation is requested from an open document. Each source is
     // opened once with its unchanged on-disk contents; there are no edits or
@@ -182,7 +188,10 @@ fn prepareRenameMatches(result: Value, case: m.Case) !bool {
     const placeholder = lsp.field(result, "placeholder") orelse return error.MissingPrepareRenamePlaceholder;
     if (placeholder != .string) return error.InvalidPrepareRenamePlaceholder;
     if (!std.mem.eql(u8, placeholder.string, case.placeholder)) {
-        std.debug.print("  expected placeholder: {s}\n  actual placeholder: {s}\n", .{ case.placeholder, placeholder.string });
+        std.debug.print(
+            "  expected placeholder: {s}\n  actual placeholder: {s}\n",
+            .{ case.placeholder, placeholder.string },
+        );
         return false;
     }
     return true;

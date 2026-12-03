@@ -378,7 +378,12 @@ pub const Queue = struct {
         };
         defer doc_ast.deinit();
 
-        const doc_ctx: ast.DocumentContext = ast.context.build(ja, job.path, job.workspace_root, job.overlays) catch .{};
+        const doc_ctx: ast.DocumentContext = ast.context.build(
+            ja,
+            job.path,
+            job.workspace_root,
+            job.overlays,
+        ) catch .{};
 
         const res = cel_rules.evaluator.evaluateDocument(
             ja,

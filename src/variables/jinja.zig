@@ -84,7 +84,13 @@ pub fn scanScalarFields(allocator: Allocator, raw: []const u8, base: usize, out:
 
 const Names = enum { roots, fields };
 
-fn scanScalarNames(allocator: Allocator, raw: []const u8, base: usize, names: Names, out: *std.array_list.Managed(Ident)) !void {
+fn scanScalarNames(
+    allocator: Allocator,
+    raw: []const u8,
+    base: usize,
+    names: Names,
+    out: *std.array_list.Managed(Ident),
+) !void {
     var i: usize = 0;
     while (i < raw.len) {
         if (i + 1 < raw.len and raw[i] == '{' and raw[i + 1] == '{') {
@@ -93,7 +99,14 @@ fn scanScalarNames(allocator: Allocator, raw: []const u8, base: usize, names: Na
                 try scanExpressionNames(allocator, raw[body_start..], base + body_start, names, false, out);
                 return;
             };
-            try scanExpressionNames(allocator, raw[body_start .. body_start + rel], base + body_start, names, false, out);
+            try scanExpressionNames(
+                allocator,
+                raw[body_start .. body_start + rel],
+                base + body_start,
+                names,
+                false,
+                out,
+            );
             i = body_start + rel + 2;
         } else if (i + 1 < raw.len and raw[i] == '{' and raw[i + 1] == '%') {
             const body_start = i + 2;
@@ -107,7 +120,14 @@ fn scanScalarNames(allocator: Allocator, raw: []const u8, base: usize, names: Na
                 i = rawBlockEnd(raw, body_start + rel + 2) orelse return;
                 continue;
             }
-            try scanExpressionNames(allocator, raw[body_start .. body_start + rel], base + body_start, names, true, out);
+            try scanExpressionNames(
+                allocator,
+                raw[body_start .. body_start + rel],
+                base + body_start,
+                names,
+                true,
+                out,
+            );
             i = body_start + rel + 2;
         } else if (i + 1 < raw.len and raw[i] == '{' and raw[i + 1] == '#') {
             const rel = std.mem.indexOf(u8, raw[i + 2 ..], "#}") orelse return;
@@ -148,11 +168,23 @@ pub fn scanExpression(
     return scanExpressionNames(allocator, text, base, .roots, false, out);
 }
 
-pub fn scanExpressionFields(allocator: Allocator, text: []const u8, base: usize, out: *std.array_list.Managed(Ident)) !void {
+pub fn scanExpressionFields(
+    allocator: Allocator,
+    text: []const u8,
+    base: usize,
+    out: *std.array_list.Managed(Ident),
+) !void {
     return scanExpressionNames(allocator, text, base, .fields, false, out);
 }
 
-fn scanExpressionNames(allocator: Allocator, text: []const u8, base: usize, names: Names, is_statement: bool, out: *std.array_list.Managed(Ident)) !void {
+fn scanExpressionNames(
+    allocator: Allocator,
+    text: []const u8,
+    base: usize,
+    names: Names,
+    is_statement: bool,
+    out: *std.array_list.Managed(Ident),
+) !void {
     _ = allocator;
     // Only the tag's first word introduces a filter block or set target.
     // '-' trims whitespace and '+' preserves it at the tag's opening edge.

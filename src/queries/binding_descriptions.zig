@@ -91,7 +91,10 @@ pub const Cache = struct {
             for (forest.roots) |root| {
                 const pair = pairWithKeyAt(root, binding.start) orelse continue;
                 const value = pair.val orelse break;
-                if (value.start < value.end and value.end <= file.text.len) return .{ .line = line, .value = file.text[value.start..value.end] };
+                if (value.start < value.end and value.end <= file.text.len) return .{
+                    .line = line,
+                    .value = file.text[value.start..value.end],
+                };
                 break;
             }
         }
@@ -104,7 +107,11 @@ pub const Cache = struct {
         const body = try self.context.text(uri);
         const file = try a.create(Interpretation);
         errdefer a.destroy(file);
-        file.* = .{ .text = body orelse "", .fingerprint = facts_mod.sourceFingerprint(body orelse ""), .exists = body != null };
+        file.* = .{
+            .text = body orelse "",
+            .fingerprint = facts_mod.sourceFingerprint(body orelse ""),
+            .exists = body != null,
+        };
         const key = try a.dupe(u8, uri);
         errdefer a.free(key);
         try self.interpretations.put(key, file);

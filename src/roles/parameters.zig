@@ -108,13 +108,25 @@ pub fn optionSpec(a: Allocator, role_dir: []const u8, entry: []const u8, name: [
     return optionSpecFrom(a, null, role_dir, entry, name);
 }
 
-fn optionSpecFrom(a: Allocator, source: ?variables.FileSource, role_dir: []const u8, entry: []const u8, name: []const u8) !?OptionSpec {
+fn optionSpecFrom(
+    a: Allocator,
+    source: ?variables.FileSource,
+    role_dir: []const u8,
+    entry: []const u8,
+    name: []const u8,
+) !?OptionSpec {
     return optionSpecPathFrom(a, source, role_dir, entry, &.{name});
 }
 
 /// A root option followed by nested `options:` keys at the selected entry point.
 /// Source reads honor the server's open-buffer overlay when supplied.
-pub fn optionSpecPathFrom(a: Allocator, source: ?variables.FileSource, role_dir: []const u8, entry: []const u8, names: []const []const u8) !?OptionSpec {
+pub fn optionSpecPathFrom(
+    a: Allocator,
+    source: ?variables.FileSource,
+    role_dir: []const u8,
+    entry: []const u8,
+    names: []const []const u8,
+) !?OptionSpec {
     if (names.len == 0) return null;
     for ([_][]const u8{ "argument_specs.yml", "argument_specs.yaml", "main.yml", "main.yaml" }) |file| {
         const path = try std.fs.path.join(a, &.{ role_dir, "meta", file });

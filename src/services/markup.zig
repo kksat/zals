@@ -124,7 +124,13 @@ pub fn toMarkdown(a: Allocator, text: []const u8) ![]const u8 {
     while (i < text.len) {
         if (findCommand(text, i)) |found| {
             if (found.index > i) try out.appendSlice(a, try quoteMD(a, text[i..found.index]));
-            const parsed = try parseArgs(a, text, found.index + found.cmd.name.len + 1, found.cmd.params, found.cmd.escaped);
+            const parsed = try parseArgs(
+                a,
+                text,
+                found.index + found.cmd.name.len + 1,
+                found.cmd.params,
+                found.cmd.escaped,
+            );
             try out.appendSlice(a, try formatCommand(a, found.cmd, parsed.args));
             i = parsed.end;
         } else {

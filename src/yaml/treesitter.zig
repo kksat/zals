@@ -280,7 +280,13 @@ fn convertDouble(a: Allocator, text: []const u8, node: c.TSNode) !*Node {
         }
     }
     const out = try a.create(Node);
-    out.* = .{ .kind = .scalar, .start = start(node), .end = end(node), .value = try buf.toOwnedSlice(a), .style = .quoted };
+    out.* = .{
+        .kind = .scalar,
+        .start = start(node),
+        .end = end(node),
+        .value = try buf.toOwnedSlice(a),
+        .style = .quoted,
+    };
     return out;
 }
 

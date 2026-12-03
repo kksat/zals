@@ -99,7 +99,10 @@ pub const CompiledRule = struct {
         return evalPrograms(self.condition_prog, self.message_prog, eval_alloc, bindings, cancel);
     }
 
-    pub fn cloneForWorker(self: *const CompiledRule, backing: std.mem.Allocator) error{ Compile, OutOfMemory }!WorkerRule {
+    pub fn cloneForWorker(
+        self: *const CompiledRule,
+        backing: std.mem.Allocator,
+    ) error{ Compile, OutOfMemory }!WorkerRule {
         const arena = try backing.create(std.heap.ArenaAllocator);
         errdefer backing.destroy(arena);
         arena.* = std.heap.ArenaAllocator.init(backing);
@@ -329,7 +332,16 @@ pub fn load(
 
     const pairs = tree.children(tree.root);
     if (pairs.len % 2 != 0) {
-        return failLoad(backing, arena, owned_source, .invalid_declaration, root_node.start, root_node.end, "malformed zals.Rule field list", .{});
+        return failLoad(
+            backing,
+            arena,
+            owned_source,
+            .invalid_declaration,
+            root_node.start,
+            root_node.end,
+            "malformed zals.Rule field list",
+            .{},
+        );
     }
 
     var id_opt: ?[]const u8 = null;
@@ -351,73 +363,235 @@ pub fn load(
         const val_node = tree.node(val_idx);
 
         if (key_node.kind != .string or key_node.payload != .str) {
-            return failLoad(backing, arena, owned_source, .invalid_declaration, key_node.start, key_node.end, "expected field name identifier", .{});
+            return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .invalid_declaration,
+                key_node.start,
+                key_node.end,
+                "expected field name identifier",
+                .{},
+            );
         }
         const field_name = key_node.payload.str;
 
         if (std.mem.eql(u8, field_name, "id")) {
-            if (id_opt != null) return failLoad(backing, arena, owned_source, .duplicate_field, key_node.start, key_node.end, "duplicate field 'id'", .{});
+            if (id_opt != null) return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .duplicate_field,
+                key_node.start,
+                key_node.end,
+                "duplicate field 'id'",
+                .{},
+            );
             if (val_node.kind != .string or val_node.payload != .str) {
-                return failLoad(backing, arena, owned_source, .invalid_metadata, val_node.start, val_node.end, "'id' must be a string literal", .{});
+                return failLoad(
+                    backing,
+                    arena,
+                    owned_source,
+                    .invalid_metadata,
+                    val_node.start,
+                    val_node.end,
+                    "'id' must be a string literal",
+                    .{},
+                );
             }
             if (!schema.isValidRuleId(val_node.payload.str)) {
-                return failLoad(backing, arena, owned_source, .invalid_metadata, val_node.start, val_node.end, "invalid rule id '{s}'", .{val_node.payload.str});
+                return failLoad(
+                    backing,
+                    arena,
+                    owned_source,
+                    .invalid_metadata,
+                    val_node.start,
+                    val_node.end,
+                    "invalid rule id '{s}'",
+                    .{val_node.payload.str},
+                );
             }
             id_opt = val_node.payload.str;
         } else if (std.mem.eql(u8, field_name, "target")) {
-            if (targets_seen) return failLoad(backing, arena, owned_source, .duplicate_field, key_node.start, key_node.end, "duplicate field 'target'", .{});
+            if (targets_seen) return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .duplicate_field,
+                key_node.start,
+                key_node.end,
+                "duplicate field 'target'",
+                .{},
+            );
             targets_seen = true;
             switch (val_node.kind) {
                 .string => {
                     const kind = TargetKind.parse(val_node.payload.str) orelse {
-                        return failLoad(backing, arena, owned_source, .invalid_target, val_node.start, val_node.end, "unknown target '{s}'", .{val_node.payload.str});
+                        return failLoad(
+                            backing,
+                            arena,
+                            owned_source,
+                            .invalid_target,
+                            val_node.start,
+                            val_node.end,
+                            "unknown target '{s}'",
+                            .{val_node.payload.str},
+                        );
                     };
                     targets.add(kind);
                 },
                 .list => {
                     const elems = tree.children(val_idx);
                     if (elems.len == 0) {
-                        return failLoad(backing, arena, owned_source, .invalid_target, val_node.start, val_node.end, "'target' list must not be empty", .{});
+                        return failLoad(
+                            backing,
+                            arena,
+                            owned_source,
+                            .invalid_target,
+                            val_node.start,
+                            val_node.end,
+                            "'target' list must not be empty",
+                            .{},
+                        );
                     }
                     for (elems) |elem_idx| {
                         const elem = tree.node(elem_idx);
                         if (elem.kind != .string or elem.payload != .str) {
-                            return failLoad(backing, arena, owned_source, .invalid_target, elem.start, elem.end, "'target' list entries must be string literals", .{});
+                            return failLoad(
+                                backing,
+                                arena,
+                                owned_source,
+                                .invalid_target,
+                                elem.start,
+                                elem.end,
+                                "'target' list entries must be string literals",
+                                .{},
+                            );
                         }
                         const kind = TargetKind.parse(elem.payload.str) orelse {
-                            return failLoad(backing, arena, owned_source, .invalid_target, elem.start, elem.end, "unknown target '{s}'", .{elem.payload.str});
+                            return failLoad(
+                                backing,
+                                arena,
+                                owned_source,
+                                .invalid_target,
+                                elem.start,
+                                elem.end,
+                                "unknown target '{s}'",
+                                .{elem.payload.str},
+                            );
                         };
                         if (targets.contains(kind)) {
-                            return failLoad(backing, arena, owned_source, .invalid_target, elem.start, elem.end, "duplicate target '{s}'", .{elem.payload.str});
+                            return failLoad(
+                                backing,
+                                arena,
+                                owned_source,
+                                .invalid_target,
+                                elem.start,
+                                elem.end,
+                                "duplicate target '{s}'",
+                                .{elem.payload.str},
+                            );
                         }
                         targets.add(kind);
                     }
                 },
                 else => {
-                    return failLoad(backing, arena, owned_source, .invalid_metadata, val_node.start, val_node.end, "'target' must be a string literal or list of string literals", .{});
+                    return failLoad(
+                        backing,
+                        arena,
+                        owned_source,
+                        .invalid_metadata,
+                        val_node.start,
+                        val_node.end,
+                        "'target' must be a string literal or list of string literals",
+                        .{},
+                    );
                 },
             }
         } else if (std.mem.eql(u8, field_name, "severity")) {
-            if (severity_opt != null) return failLoad(backing, arena, owned_source, .duplicate_field, key_node.start, key_node.end, "duplicate field 'severity'", .{});
+            if (severity_opt != null) return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .duplicate_field,
+                key_node.start,
+                key_node.end,
+                "duplicate field 'severity'",
+                .{},
+            );
             if (val_node.kind != .string or val_node.payload != .str) {
-                return failLoad(backing, arena, owned_source, .invalid_metadata, val_node.start, val_node.end, "'severity' must be a string literal", .{});
+                return failLoad(
+                    backing,
+                    arena,
+                    owned_source,
+                    .invalid_metadata,
+                    val_node.start,
+                    val_node.end,
+                    "'severity' must be a string literal",
+                    .{},
+                );
             }
             severity_opt = Severity.parse(val_node.payload.str) orelse {
-                return failLoad(backing, arena, owned_source, .invalid_metadata, val_node.start, val_node.end, "invalid severity '{s}'", .{val_node.payload.str});
+                return failLoad(
+                    backing,
+                    arena,
+                    owned_source,
+                    .invalid_metadata,
+                    val_node.start,
+                    val_node.end,
+                    "invalid severity '{s}'",
+                    .{val_node.payload.str},
+                );
             };
         } else if (std.mem.eql(u8, field_name, "field")) {
-            if (field_opt != null) return failLoad(backing, arena, owned_source, .duplicate_field, key_node.start, key_node.end, "duplicate field 'field'", .{});
+            if (field_opt != null) return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .duplicate_field,
+                key_node.start,
+                key_node.end,
+                "duplicate field 'field'",
+                .{},
+            );
             if (val_node.kind != .string or val_node.payload != .str) {
-                return failLoad(backing, arena, owned_source, .invalid_metadata, val_node.start, val_node.end, "'field' must be a string literal", .{});
+                return failLoad(
+                    backing,
+                    arena,
+                    owned_source,
+                    .invalid_metadata,
+                    val_node.start,
+                    val_node.end,
+                    "'field' must be a string literal",
+                    .{},
+                );
             }
             field_opt = val_node.payload.str;
             field_pos = val_node.start;
             field_end = val_node.end;
         } else if (std.mem.eql(u8, field_name, "schema_version")) {
-            if (schema_ver_seen) return failLoad(backing, arena, owned_source, .duplicate_field, key_node.start, key_node.end, "duplicate field 'schema_version'", .{});
+            if (schema_ver_seen) return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .duplicate_field,
+                key_node.start,
+                key_node.end,
+                "duplicate field 'schema_version'",
+                .{},
+            );
             schema_ver_seen = true;
             if (val_node.kind != .int or val_node.payload != .int) {
-                return failLoad(backing, arena, owned_source, .invalid_metadata, val_node.start, val_node.end, "'schema_version' must be an int literal", .{});
+                return failLoad(
+                    backing,
+                    arena,
+                    owned_source,
+                    .invalid_metadata,
+                    val_node.start,
+                    val_node.end,
+                    "'schema_version' must be an int literal",
+                    .{},
+                );
             }
             if (val_node.payload.int != schema.schema_version) {
                 return failLoad(
@@ -433,21 +607,93 @@ pub fn load(
             }
             schema_ver = val_node.payload.int;
         } else if (std.mem.eql(u8, field_name, "condition")) {
-            if (condition_root != null) return failLoad(backing, arena, owned_source, .duplicate_field, key_node.start, key_node.end, "duplicate field 'condition'", .{});
+            if (condition_root != null) return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .duplicate_field,
+                key_node.start,
+                key_node.end,
+                "duplicate field 'condition'",
+                .{},
+            );
             condition_root = val_idx;
         } else if (std.mem.eql(u8, field_name, "message")) {
-            if (message_root != null) return failLoad(backing, arena, owned_source, .duplicate_field, key_node.start, key_node.end, "duplicate field 'message'", .{});
+            if (message_root != null) return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .duplicate_field,
+                key_node.start,
+                key_node.end,
+                "duplicate field 'message'",
+                .{},
+            );
             message_root = val_idx;
         } else {
-            return failLoad(backing, arena, owned_source, .unknown_field, key_node.start, key_node.end, "unknown zals.Rule field '{s}'", .{field_name});
+            return failLoad(
+                backing,
+                arena,
+                owned_source,
+                .unknown_field,
+                key_node.start,
+                key_node.end,
+                "unknown zals.Rule field '{s}'",
+                .{field_name},
+            );
         }
     }
 
-    const id = id_opt orelse return failLoad(backing, arena, owned_source, .missing_field, root_node.start, root_node.end, "missing required field 'id'", .{});
-    if (!targets_seen or targets.isEmpty()) return failLoad(backing, arena, owned_source, .missing_field, root_node.start, root_node.end, "missing required field 'target'", .{});
-    const severity = severity_opt orelse return failLoad(backing, arena, owned_source, .missing_field, root_node.start, root_node.end, "missing required field 'severity'", .{});
-    const cond_idx = condition_root orelse return failLoad(backing, arena, owned_source, .missing_field, root_node.start, root_node.end, "missing required field 'condition'", .{});
-    const msg_idx = message_root orelse return failLoad(backing, arena, owned_source, .missing_field, root_node.start, root_node.end, "missing required field 'message'", .{});
+    const id = id_opt orelse return failLoad(
+        backing,
+        arena,
+        owned_source,
+        .missing_field,
+        root_node.start,
+        root_node.end,
+        "missing required field 'id'",
+        .{},
+    );
+    if (!targets_seen or targets.isEmpty()) return failLoad(
+        backing,
+        arena,
+        owned_source,
+        .missing_field,
+        root_node.start,
+        root_node.end,
+        "missing required field 'target'",
+        .{},
+    );
+    const severity = severity_opt orelse return failLoad(
+        backing,
+        arena,
+        owned_source,
+        .missing_field,
+        root_node.start,
+        root_node.end,
+        "missing required field 'severity'",
+        .{},
+    );
+    const cond_idx = condition_root orelse return failLoad(
+        backing,
+        arena,
+        owned_source,
+        .missing_field,
+        root_node.start,
+        root_node.end,
+        "missing required field 'condition'",
+        .{},
+    );
+    const msg_idx = message_root orelse return failLoad(
+        backing,
+        arena,
+        owned_source,
+        .missing_field,
+        root_node.start,
+        root_node.end,
+        "missing required field 'message'",
+        .{},
+    );
 
     if (field_opt) |field_sel| {
         const ti = @typeInfo(TargetKind).@"enum";
@@ -469,10 +715,28 @@ pub fn load(
     }
 
     if (lintStaticRootType(tree, cond_idx, .bool_)) |err_info| {
-        return failLoad(backing, arena, owned_source, err_info.kind, err_info.offset, err_info.end, "{s}", .{err_info.message});
+        return failLoad(
+            backing,
+            arena,
+            owned_source,
+            err_info.kind,
+            err_info.offset,
+            err_info.end,
+            "{s}",
+            .{err_info.message},
+        );
     }
     if (lintStaticRootType(tree, msg_idx, .string_)) |err_info| {
-        return failLoad(backing, arena, owned_source, err_info.kind, err_info.offset, err_info.end, "{s}", .{err_info.message});
+        return failLoad(
+            backing,
+            arena,
+            owned_source,
+            err_info.kind,
+            err_info.offset,
+            err_info.end,
+            "{s}",
+            .{err_info.message},
+        );
     }
 
     var scopes = std.ArrayList([]const u8).empty;
@@ -484,10 +748,28 @@ pub fn load(
         .scopes = &scopes,
     };
     if (try linter.checkExpr(cond_idx, 0, 0)) |err_info| {
-        return failLoad(backing, arena, owned_source, err_info.kind, err_info.offset, err_info.end, "{s}", .{err_info.message});
+        return failLoad(
+            backing,
+            arena,
+            owned_source,
+            err_info.kind,
+            err_info.offset,
+            err_info.end,
+            "{s}",
+            .{err_info.message},
+        );
     }
     if (try linter.checkExpr(msg_idx, 0, 0)) |err_info| {
-        return failLoad(backing, arena, owned_source, err_info.kind, err_info.offset, err_info.end, "{s}", .{err_info.message});
+        return failLoad(
+            backing,
+            arena,
+            owned_source,
+            err_info.kind,
+            err_info.offset,
+            err_info.end,
+            "{s}",
+            .{err_info.message},
+        );
     }
 
     const cond_tree = cel.ast.Ast{
@@ -503,11 +785,29 @@ pub fn load(
 
     const cond_prog = cel.vm.Compiler.compile(a, cond_tree, .{}) catch |err| switch (err) {
         error.OutOfMemory => return error.OutOfMemory,
-        error.Compile => return failLoad(backing, arena, owned_source, .compile_error, tree.node(cond_idx).start, tree.node(cond_idx).end, "failed to compile condition expression", .{}),
+        error.Compile => return failLoad(
+            backing,
+            arena,
+            owned_source,
+            .compile_error,
+            tree.node(cond_idx).start,
+            tree.node(cond_idx).end,
+            "failed to compile condition expression",
+            .{},
+        ),
     };
     const msg_prog = cel.vm.Compiler.compile(a, msg_tree, .{}) catch |err| switch (err) {
         error.OutOfMemory => return error.OutOfMemory,
-        error.Compile => return failLoad(backing, arena, owned_source, .compile_error, tree.node(msg_idx).start, tree.node(msg_idx).end, "failed to compile message expression", .{}),
+        error.Compile => return failLoad(
+            backing,
+            arena,
+            owned_source,
+            .compile_error,
+            tree.node(msg_idx).start,
+            tree.node(msg_idx).end,
+            "failed to compile message expression",
+            .{},
+        ),
     };
 
     return .{
@@ -755,7 +1055,14 @@ test "load and evaluate typed parse-issue rule with dynamic message" {
             try node_b.putString(a, "message", "unexpected indentation");
             const node_val = try node_b.finish(a);
             const loc_val = try (env.LocationValue{ .path = "playbooks/site.yml", .line = 14, .column = 3 }).toCel(a);
-            const bindings = env.makeBindings(node_val, loc_val, env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue());
+            const bindings = env.makeBindings(
+                node_val,
+                loc_val,
+                env.emptyMapValue(),
+                env.emptyMapValue(),
+                env.emptyMapValue(),
+                env.emptyMapValue(),
+            );
 
             const out = try rule.evaluate(a, &bindings, null);
             try std.testing.expectEqualStrings(
@@ -793,7 +1100,14 @@ test "false condition skips message evaluation even if message would error" {
 
     var node_b = env.MapBuilder.init();
     try node_b.putString(a, "action", "debug");
-    const bindings = env.makeBindings(try node_b.finish(a), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue());
+    const bindings = env.makeBindings(
+        try node_b.finish(a),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+    );
 
     const out = try rule.evaluate(a, &bindings, null);
     try std.testing.expect(out == .no_match);
@@ -899,7 +1213,14 @@ test "runtime type mismatch returns error outcome instead of violation" {
 
     var node_b = env.MapBuilder.init();
     try node_b.putString(a, "value", "not-a-bool");
-    const bindings = env.makeBindings(try node_b.finish(a), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue());
+    const bindings = env.makeBindings(
+        try node_b.finish(a),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+    );
 
     const out = try rule.evaluate(a, &bindings, null);
     try std.testing.expect(out == .condition_type_error);
@@ -934,7 +1255,14 @@ test "worker clone evaluates independently from main rule" {
 
     var node_b = env.MapBuilder.init();
     try node_b.putInt(a, "count", 5);
-    const bindings = env.makeBindings(try node_b.finish(a), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue());
+    const bindings = env.makeBindings(
+        try node_b.finish(a),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+    );
 
     const out = try worker.evaluate(a, &bindings, null);
     try std.testing.expectEqualStrings("count=5", out.match);
@@ -1058,7 +1386,14 @@ test "run-step budget caps runaway comprehension work" {
     for (items) |*v| v.* = .{ .int_t = 7 };
     var node_b = env.MapBuilder.init();
     try node_b.put(a, "items", .{ .list_t = items });
-    const bindings = env.makeBindings(try node_b.finish(a), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue());
+    const bindings = env.makeBindings(
+        try node_b.finish(a),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+    );
 
     const out = try rule.evaluate(a, &bindings, null);
     try std.testing.expect(out == .limit_error);
@@ -1093,7 +1428,14 @@ test "requested cancellation aborts evaluation as cancelled outcome" {
     for (items) |*v| v.* = .{ .int_t = 7 };
     var node_b = env.MapBuilder.init();
     try node_b.put(a, "items", .{ .list_t = items });
-    const bindings = env.makeBindings(try node_b.finish(a), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue(), env.emptyMapValue());
+    const bindings = env.makeBindings(
+        try node_b.finish(a),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+        env.emptyMapValue(),
+    );
 
     var cancel = cel.vm.Cancel{};
     cancel.request();

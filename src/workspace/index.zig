@@ -29,13 +29,26 @@ pub const Entry = struct {
     facts: Facts,
 
     /// Parse `path` (or `text` when given) into a new entry.
-    pub fn build(gpa: Allocator, root: []const u8, path: []const u8, text: ?[]const u8, mtime: std.Io.Timestamp) !*Entry {
+    pub fn build(
+        gpa: Allocator,
+        root: []const u8,
+        path: []const u8,
+        text: ?[]const u8,
+        mtime: std.Io.Timestamp,
+    ) !*Entry {
         var scratch = std.heap.ArenaAllocator.init(gpa);
         defer scratch.deinit();
         return buildWithScratch(gpa, scratch.allocator(), root, path, text, mtime);
     }
 
-    fn buildWithScratch(gpa: Allocator, temporary: Allocator, root: []const u8, path: []const u8, text: ?[]const u8, mtime: std.Io.Timestamp) !*Entry {
+    fn buildWithScratch(
+        gpa: Allocator,
+        temporary: Allocator,
+        root: []const u8,
+        path: []const u8,
+        text: ?[]const u8,
+        mtime: std.Io.Timestamp,
+    ) !*Entry {
         const self = try gpa.create(Entry);
         errdefer gpa.destroy(self);
         self.arena = std.heap.ArenaAllocator.init(gpa);
@@ -182,7 +195,13 @@ pub const WorkspaceIndex = struct {
 
     /// Keep exactly `roots` indexed: scan roots that are new (or all of them
     /// when `rescan`), and drop entries of roots no longer in the session.
-    pub fn syncRoots(self: *WorkspaceIndex, pool: *concurrency.ThreadPool, roots: []const []const u8, marker: []const u8, rescan: bool) !void {
+    pub fn syncRoots(
+        self: *WorkspaceIndex,
+        pool: *concurrency.ThreadPool,
+        roots: []const []const u8,
+        marker: []const u8,
+        rescan: bool,
+    ) !void {
         std.debug.assert(self.query_refresh_stale == null);
         var removed = std.array_list.Managed([]const u8).init(self.gpa);
         defer removed.deinit();
@@ -373,11 +392,21 @@ pub const WorkspaceIndex = struct {
     /// Entries below `directory` in this Workspace, with entriesOf's ordering
     /// and borrowing lifetime. Filter before allocating/sorting the pointer
     /// list so a directory-local query need not sort the whole Workspace.
-    pub fn entriesWithin(self: *WorkspaceIndex, a: Allocator, root: []const u8, directory: []const u8) ![]const *const Entry {
+    pub fn entriesWithin(
+        self: *WorkspaceIndex,
+        a: Allocator,
+        root: []const u8,
+        directory: []const u8,
+    ) ![]const *const Entry {
         return self.collectEntries(a, root, directory);
     }
 
-    fn collectEntries(self: *WorkspaceIndex, a: Allocator, root: []const u8, directory: ?[]const u8) ![]const *const Entry {
+    fn collectEntries(
+        self: *WorkspaceIndex,
+        a: Allocator,
+        root: []const u8,
+        directory: ?[]const u8,
+    ) ![]const *const Entry {
         self.prepareEntries();
         var out = std.array_list.Managed(*const Entry).init(a);
         var it = self.entries.valueIterator();
@@ -448,7 +477,13 @@ const ScanJob = struct {
 /// Walk and parse one Workspace, pushing entries, the root info, and a done
 /// marker onto the pending queue. Safe on a worker thread: it touches only
 /// the queue.
-fn scan(index: *WorkspaceIndex, root: []const u8, marker: []const u8, generation: u64, pool: ?*concurrency.ThreadPool) void {
+fn scan(
+    index: *WorkspaceIndex,
+    root: []const u8,
+    marker: []const u8,
+    generation: u64,
+    pool: ?*concurrency.ThreadPool,
+) void {
     const gpa = index.gpa;
     // Transfer completion and discovery storage to ScanWork only after setup
     // succeeds. Until then, even a failed discovery completes this generation.
@@ -517,7 +552,14 @@ const ScanWork = struct {
             _ = scratch.reset(.{ .retain_with_limit = 1024 * 1024 });
             const path = self.files[i];
             const st = fsio.statFile(path) catch continue;
-            const e = Entry.buildWithScratch(self.index.gpa, scratch.allocator(), self.root, path, null, st.mtime) catch continue;
+            const e = Entry.buildWithScratch(
+                self.index.gpa,
+                scratch.allocator(),
+                self.root,
+                path,
+                null,
+                st.mtime,
+            ) catch continue;
             self.index.push(.{ .generation = self.generation, .root = e.root, .entry = e });
         }
     }

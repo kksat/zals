@@ -38,7 +38,11 @@ const Workspace = struct {
         const root = try ws_dir.dir.realPathFileAlloc(std.testing.io, ".", a);
         const deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a);
         const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
-        var client = try lsp.Client.startWithOptions(a, binary, root, deps, try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a), .{
+        var client = try lsp.Client.startWithOptions(a, binary, root, deps, try home_dir.dir.realPathFileAlloc(
+            std.testing.io,
+            ".",
+            a,
+        ), .{
             .collections_path = "",
             .use_fixture_config = false,
         });
@@ -373,7 +377,10 @@ test "renaming variables named like argument_specs structural keys never edits s
         }), new_name);
         for (edits) |loc| {
             if (std.mem.eql(u8, loc.uri, specs_uri)) {
-                std.debug.print("rename of '{s}' unexpectedly edited argument_specs.yml at line {d}\n", .{ item.name, loc.range.start.line });
+                std.debug.print(
+                    "rename of '{s}' unexpectedly edited argument_specs.yml at line {d}\n",
+                    .{ item.name, loc.range.start.line },
+                );
                 return error.UnexpectedSchemaKeywordEdit;
             }
         }
@@ -903,7 +910,11 @@ test "renaming a root variable in one Workspace of a multi-root session never mo
     const deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a);
     const binary = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "zig-out/bin/zals", a);
 
-    var client = try lsp.Client.startWithOptions(a, binary, base, deps, try home_dir.dir.realPathFileAlloc(std.testing.io, ".", a), .{
+    var client = try lsp.Client.startWithOptions(a, binary, base, deps, try home_dir.dir.realPathFileAlloc(
+        std.testing.io,
+        ".",
+        a,
+    ), .{
         .collections_path = "",
         .use_fixture_config = false,
     });

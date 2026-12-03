@@ -834,7 +834,12 @@ const AstBuilder = struct {
                 },
                 .vars_file, .defaults => {
                     if (root.kind == .map) {
-                        try self.collectMapVarDefs(root, if (doc_kind == .defaults) "role_defaults" else "vars_file", null, .{});
+                        try self.collectMapVarDefs(
+                            root,
+                            if (doc_kind == .defaults) "role_defaults" else "vars_file",
+                            null,
+                            .{},
+                        );
                     }
                 },
                 .playbook => {
@@ -1711,7 +1716,10 @@ const AstBuilder = struct {
                         const ek = ep.key orelse continue;
                         const ek_name = ek.value orelse ek.raw;
                         try keys.append(self.alloc, ek_name);
-                        try fspans.append(self.alloc, .{ .name = ek_name, .span = .{ .start = ek.start, .end = ek.end } });
+                        try fspans.append(
+                            self.alloc,
+                            .{ .name = ek_name, .span = .{ .start = ek.start, .end = ek.end } },
+                        );
                         if (std.mem.eql(u8, ek_name, "short_description")) {
                             entry.short_description = try value_mod.fromYaml(self.alloc, ep.val);
                         } else if (std.mem.eql(u8, ek_name, "description")) {
@@ -1771,7 +1779,10 @@ const AstBuilder = struct {
                         const ok = op.key orelse continue;
                         const ok_name = ok.value orelse ok.raw;
                         try keys.append(self.alloc, ok_name);
-                        try fspans.append(self.alloc, .{ .name = ok_name, .span = .{ .start = ok.start, .end = ok.end } });
+                        try fspans.append(
+                            self.alloc,
+                            .{ .name = ok_name, .span = .{ .start = ok.start, .end = ok.end } },
+                        );
                         if (std.mem.eql(u8, ok_name, "default")) {
                             spec.has_default = true;
                             spec.default_val = try value_mod.fromYaml(self.alloc, op.val);
@@ -2092,7 +2103,12 @@ test "role metadata and galaxy metadata lowering" {
         \\      title: demo
         \\
     ;
-    var role_doc = try build(std.testing.allocator, "/ws/roles/demo/meta/main.yml", "roles/demo/meta/main.yml", role_src);
+    var role_doc = try build(
+        std.testing.allocator,
+        "/ws/roles/demo/meta/main.yml",
+        "roles/demo/meta/main.yml",
+        role_src,
+    );
     defer role_doc.deinit();
     try std.testing.expectEqual(DocumentKind.role_meta, role_doc.kind);
     try std.testing.expect(role_doc.role_meta != null);
@@ -2148,7 +2164,12 @@ test "argument specs lowering produces entry and option nodes with dotted paths"
         \\  broken: just a string
         \\
     ;
-    var doc = try build(std.testing.allocator, "/ws/roles/demo/meta/argument_specs.yml", "roles/demo/meta/argument_specs.yml", src);
+    var doc = try build(
+        std.testing.allocator,
+        "/ws/roles/demo/meta/argument_specs.yml",
+        "roles/demo/meta/argument_specs.yml",
+        src,
+    );
     defer doc.deinit();
     try std.testing.expectEqual(DocumentKind.argument_specs, doc.kind);
     try std.testing.expect(doc.has_argument_specs);
@@ -2202,7 +2223,12 @@ test "argument specs lowering produces entry and option nodes with dotted paths"
     const plain = doc.argument_specs[0];
     try std.testing.expect(plain.field_spans.len > 0);
 
-    var missing_doc = try build(std.testing.allocator, "/ws/roles/demo/meta/argument_specs.yml", "roles/demo/meta/argument_specs.yml", "other_key: 1\n");
+    var missing_doc = try build(
+        std.testing.allocator,
+        "/ws/roles/demo/meta/argument_specs.yml",
+        "roles/demo/meta/argument_specs.yml",
+        "other_key: 1\n",
+    );
     defer missing_doc.deinit();
     try std.testing.expectEqual(DocumentKind.argument_specs, missing_doc.kind);
     try std.testing.expect(!missing_doc.has_argument_specs);
