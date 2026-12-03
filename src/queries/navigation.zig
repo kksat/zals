@@ -239,9 +239,24 @@ test "a passed role parameter navigates to the called role's unsaved option" {
     try fixture.write("site.yml", site);
     try fixture.write("roles/web/tasks/main.yml", "- debug: msg={{ app_port }}\n");
     try fixture.write("roles/web/defaults/main.yml", "app_port: 80\n");
-    try fixture.write("roles/web/meta/argument_specs.yml", "argument_specs:\n  main:\n    options:\n      app_port:\n        type: int\n");
+    try fixture.write("roles/web/meta/argument_specs.yml",
+        \\argument_specs:
+        \\  main:
+        \\    options:
+        \\      app_port:
+        \\        type: int
+        \\
+    );
     const site_uri = try fixture.open("site.yml", site);
-    const specs = try fixture.open("roles/web/meta/argument_specs.yml", "argument_specs:\n  main:\n    options:\n      other: {}\n      app_port:\n        type: int\n");
+    const specs = try fixture.open("roles/web/meta/argument_specs.yml",
+        \\argument_specs:
+        \\  main:
+        \\    options:
+        \\      other: {}
+        \\      app_port:
+        \\        type: int
+        \\
+    );
     var context = try fixture.context();
     var query = Query.init(&context);
     defer query.deinit();
@@ -324,7 +339,13 @@ test "without a Workspace a file outside a Role's conventional directories is it
 test "without a Workspace a map-rooted file binds only through a load in the file set" {
     var fixture = try Fixture.init(false);
     defer fixture.deinit();
-    const site = "- hosts: all\n  vars_files: [settings.yml]\n  tasks:\n    - debug: msg=\"{{ version }} {{ channel }} {{ config.version }}\"\n";
+    const site =
+        \\- hosts: all
+        \\  vars_files: [settings.yml]
+        \\  tasks:
+        \\    - debug: msg="{{ version }} {{ channel }} {{ config.version }}"
+        \\
+    ;
     try fixture.write("settings.yml", "channel: stable\nconfig:\n  version: 3\n");
     try fixture.write("galaxy.yml", "version: 1.0.0\n");
     const channel = (try locationsAt(&fixture, "site.yml", site, "channel", 0, .definition)).?;
@@ -348,7 +369,14 @@ test "without a Workspace a map-rooted file binds only through a load in the fil
 test "without a Workspace include_vars outranks vars_files in a playbook" {
     var fixture = try Fixture.init(false);
     defer fixture.deinit();
-    const play = "- hosts: all\n  vars_files: [release.yml]\n  tasks:\n    - include_vars: runtime.yml\n    - debug: msg=\"{{ rollout_channel }}\"\n";
+    const play =
+        \\- hosts: all
+        \\  vars_files: [release.yml]
+        \\  tasks:
+        \\    - include_vars: runtime.yml
+        \\    - debug: msg="{{ rollout_channel }}"
+        \\
+    ;
     try fixture.write("release.yml", "rollout_channel: planned\n");
     try fixture.write("runtime.yml", "rollout_channel: active\n");
     const defs = (try locationsAt(&fixture, "play.yml", play, "{{ rollout", 3, .definition)).?;

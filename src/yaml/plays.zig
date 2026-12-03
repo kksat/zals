@@ -185,7 +185,14 @@ test "structure classification table" {
 }
 
 test "task lists retain source order and Handler context" {
-    var forest = try @import("root.zig").parse(testing.allocator, "- hosts: all\n  pre_tasks: []\n  handlers: []\n  tasks: []\n  vars: {tasks: []}\n");
+    var forest = try @import("root.zig").parse(testing.allocator,
+        \\- hosts: all
+        \\  pre_tasks: []
+        \\  handlers: []
+        \\  tasks: []
+        \\  vars: {tasks: []}
+        \\
+    );
     defer forest.deinit();
     const map = forest.roots[0].items[0];
     var lists = taskLists(map, classify(map, .{}));

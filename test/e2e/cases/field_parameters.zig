@@ -4,12 +4,36 @@ const receiver = "ansible_collections/fixture/inputs/roles/receiver/";
 const other = "ansible_collections/fixture/other/roles/receiver/";
 const specs = receiver ++ "meta/argument_specs.yml";
 const yaml_role = "roles/yaml_receiver/";
-const main_leaf = "              <region_name>:\n                type: str\n                description: Main endpoint region contract.";
-const setup_leaf = "              <region_name>:\n                type: str\n                description: Setup endpoint region contract.";
-const wrong_root_leaf = "              <region_name>:\n                type: str\n                description: Wrong root region contract.";
-const list_leaf = "              <region_name>:\n                type: str\n                description: List endpoint region contract.";
-const other_leaf = "              <region_name>:\n                type: str\n                description: Other endpoint region contract.";
-const yaml_leaf = "              \"<region_name>\":\n                type: str\n                description: YAML endpoint region contract.";
+const main_leaf =
+    \\              <region_name>:
+    \\                type: str
+    \\                description: Main endpoint region contract.
+;
+const setup_leaf =
+    \\              <region_name>:
+    \\                type: str
+    \\                description: Setup endpoint region contract.
+;
+const wrong_root_leaf =
+    \\              <region_name>:
+    \\                type: str
+    \\                description: Wrong root region contract.
+;
+const list_leaf =
+    \\              <region_name>:
+    \\                type: str
+    \\                description: List endpoint region contract.
+;
+const other_leaf =
+    \\              <region_name>:
+    \\                type: str
+    \\                description: Other endpoint region contract.
+;
+const yaml_leaf =
+    \\              "<region_name>":
+    \\                type: str
+    \\                description: YAML endpoint region contract.
+;
 const bindings: []const m.ExpectedLocation = &.{
     m.span(receiver ++ "vars/main.yml", "    <region_name>: receiver-region-vars"),
     m.span(receiver ++ "defaults/main.yml", "    <region_name>: receiver-region-default"),
@@ -127,9 +151,20 @@ fn passedCases() [passed_origins.len * 3]m.Case {
 }
 
 const schema_only = m.cursor(play, "            <declared_only_region>: passed-schema-only-region");
-const schema_leaf = "              <declared_only_region>:\n                type: str\n                description: Schema-only endpoint region contract.";
+const schema_leaf =
+    \\              <declared_only_region>:
+    \\                type: str
+    \\                description: Schema-only endpoint region contract.
+;
 const endpoint = m.cursor(play, "          <endpoint>:\n            region_name: passed-main-region");
-const endpoint_spec = "          <endpoint>:\n            type: dict\n            options:\n              region_name:\n                type: str\n                description: Main endpoint region contract.";
+const endpoint_spec =
+    \\          <endpoint>:
+    \\            type: dict
+    \\            options:
+    \\              region_name:
+    \\                type: str
+    \\                description: Main endpoint region contract.
+;
 pub const all = passedCases() ++ referenceCases() ++ [_]m.Case{
     .{
         .name = "field parameter/load-looking data in defaults, vars, facts, and module args is not callee scope",

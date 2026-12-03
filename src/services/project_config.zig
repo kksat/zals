@@ -377,7 +377,11 @@ test "config dump is lazy behind environment and file paths, then cached" {
             const self: *@This() = @ptrCast(@alignCast(ptr));
             self.calls += 1;
             return .{
-                .stdout = try a.dupe(u8, "DEFAULT_ROLES_PATH(default) = ['/dump/roles']\nCOLLECTIONS_PATHS(default) = ['/dump/collections']\n"),
+                .stdout = try a.dupe(u8,
+                    \\DEFAULT_ROLES_PATH(default) = ['/dump/roles']
+                    \\COLLECTIONS_PATHS(default) = ['/dump/collections']
+                    \\
+                ),
                 .stderr = try a.dupe(u8, ""),
                 .term = .{ .exited = 0 },
             };
@@ -392,7 +396,12 @@ test "config dump is lazy behind environment and file paths, then cached" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    try tree.write("ansible.cfg", "[defaults]\nroles_path = ./configured_roles\ncollections_path = ./configured_collections\n");
+    try tree.write("ansible.cfg",
+        \\[defaults]
+        \\roles_path = ./configured_roles
+        \\collections_path = ./configured_collections
+        \\
+    );
     const file = try tree.path(a, "site.yml");
     var ctx = Context{ .workspace_root = tree.root, .config = &config, .venv = "", .env = fakeEnv };
     const roles = try rolesPaths(a, ctx, file);

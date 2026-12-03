@@ -65,8 +65,16 @@ const unchanged_sites: []const m.ExpectedLocation = &.{
     m.span(receiver ++ "defaults/main.yml", "      <region_name>: receiver-list-region"),
     m.span(other ++ "defaults/main.yml", "    <region_name>: other-region-default"),
     m.span("roles/yaml_receiver/defaults/main.yaml", "    \"<region_name>\": yaml-region-default"),
-    m.span(other ++ "meta/argument_specs.yml", "              <region_name>:\n                type: str\n                description: Other endpoint region contract."),
-    m.span("roles/yaml_receiver/meta/main.yaml", "              \"<region_name>\":\n                type: str\n                description: YAML endpoint region contract."),
+    m.span(other ++ "meta/argument_specs.yml",
+        \\              <region_name>:
+        \\                type: str
+        \\                description: Other endpoint region contract.
+    ),
+    m.span("roles/yaml_receiver/meta/main.yaml",
+        \\              "<region_name>":
+        \\                type: str
+        \\                description: YAML endpoint region contract.
+    ),
 };
 
 test "passed field actions and Workspace references prefer changed schema and value buffers" {
@@ -104,7 +112,9 @@ test "passed field actions and Workspace references prefer changed schema and va
     const concrete: anchor.Location = .{ .uri = vars_uri, .range = .{ .start = .{ .line = 4, .character = 5 }, .end = .{ .line = 4, .character = 16 } } };
     const params = .{ .textDocument = .{ .uri = caller.uri }, .position = caller.position };
     try expectLocations(&.{schema}, try locations(a, try client.request("textDocument/definition", params)));
-    const default_location = try resolver.location(m.span(receiver ++ "defaults/main.yml", "    <region_name>: receiver-region-default"));
+    const default_location = try resolver.location(m.span(receiver ++ "defaults/main.yml",
+        \\    <region_name>: receiver-region-default
+    ));
     try expectLocations(&.{ concrete, default_location }, try locations(a, try client.request("textDocument/implementation", params)));
     const hover = try client.request("textDocument/hover", params);
     const hover_range = try std.json.parseFromValueLeaky(anchor.Range, a, lsp.field(hover, "range") orelse return error.MissingHoverRange, .{});
@@ -198,7 +208,9 @@ fn calleeLoadScenario(load_path: []const u8, buffer: []const u8, expected_range:
     // from the response. Include-vars precedence precedes role vars/defaults.
     const loaded: anchor.Location = .{ .uri = loaded_uri, .range = expected_range };
     const variable = try resolver.location(m.span(vars_path, "    <region_name>: receiver-region-vars"));
-    const default = try resolver.location(m.span(receiver ++ "defaults/main.yml", "    <region_name>: receiver-region-default"));
+    const default = try resolver.location(m.span(receiver ++ "defaults/main.yml",
+        \\    <region_name>: receiver-region-default
+    ));
     const response = try client.request("textDocument/implementation", .{ .textDocument = .{ .uri = caller.uri }, .position = caller.position });
     try expectLocations(&.{ loaded, variable, default }, try locations(a, response));
 }

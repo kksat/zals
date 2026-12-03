@@ -481,10 +481,25 @@ test "rename leaves Installed collections untouched" {
     const files = [_]struct { path: []const u8, text: []const u8 }{
         .{ .path = "rename-installed-root", .text = "" },
         .{ .path = "roles/web/defaults/main.yml", .text = "---\nshared_port: 80\nweb_only_port: 81\n" },
-        .{ .path = "roles/web/tasks/main.yml", .text = "---\n- ansible.builtin.debug:\n    msg: \"{{ shared_port }} {{ web_only_port }} {{ installed_only_port }}\"\n" },
+        .{ .path = "roles/web/tasks/main.yml", .text =
+        \\---
+        \\- ansible.builtin.debug:
+        \\    msg: "{{ shared_port }} {{ web_only_port }} {{ installed_only_port }}"
+        \\
+        },
         .{ .path = installed ++ "MANIFEST.json", .text = "{}\n" },
-        .{ .path = installed ++ "roles/r/defaults/main.yml", .text = "---\nshared_port: 22\ninstalled_only_port: 2222\n" },
-        .{ .path = installed ++ "roles/r/tasks/main.yml", .text = "---\n- ansible.builtin.debug:\n    msg: \"{{ shared_port }}\"\n" },
+        .{ .path = installed ++ "roles/r/defaults/main.yml", .text =
+        \\---
+        \\shared_port: 22
+        \\installed_only_port: 2222
+        \\
+        },
+        .{ .path = installed ++ "roles/r/tasks/main.yml", .text =
+        \\---
+        \\- ansible.builtin.debug:
+        \\    msg: "{{ shared_port }}"
+        \\
+        },
     };
     for (files) |file| {
         if (std.fs.path.dirname(file.path)) |dir| try workspace_dir.dir.createDirPath(std.testing.io, dir);
@@ -547,7 +562,12 @@ test "rename from documents outside the Workspace files returns null" {
     const files = [_]struct { path: []const u8, text: []const u8 }{
         .{ .path = "rename-undiscovered-root", .text = "" },
         .{ .path = "roles/web/defaults/main.yml", .text = "---\nweb_only_port: 81\n" },
-        .{ .path = "roles/web/tasks/main.yml", .text = "---\n- ansible.builtin.debug:\n    msg: \"{{ web_only_port }}\"\n" },
+        .{ .path = "roles/web/tasks/main.yml", .text =
+        \\---
+        \\- ansible.builtin.debug:
+        \\    msg: "{{ web_only_port }}"
+        \\
+        },
         .{ .path = hidden, .text = "---\n- ansible.builtin.debug:\n    msg: \"{{ web_only_port }}\"\n" },
     };
     for (files) |file| {
@@ -644,7 +664,14 @@ test "rename rejects Python keywords, supplied names, existing variables, and no
 
     const resolver = anchor.Resolver{ .allocator = a, .fixture = fixture, .deps = try std.Io.Dir.cwd().realPathFileAlloc(std.testing.io, "test/dependencies", a) };
     const valid_source = try resolver.cursor(m.cursor(pf_defaults, "<app_port>: 8080"));
-    try open(&client, valid_source.uri, "---\nrelease_tag: candidate\napp_port: 8080\ndeployment_enabled: true\n\"my-var\": 1\n");
+    try open(&client, valid_source.uri,
+        \\---
+        \\release_tag: candidate
+        \\app_port: 8080
+        \\deployment_enabled: true
+        \\"my-var": 1
+        \\
+    );
 
     const invalid_new_names = [_][]const u8{
         "class",

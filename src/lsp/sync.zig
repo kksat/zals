@@ -115,7 +115,11 @@ test "saved and watched symlink paths use the snapshot's resolved membership" {
     try td.put("uri", json_util.str(uri));
     var saved = json_util.obj(a);
     try saved.put("textDocument", .{ .object = td.map });
-    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "workspace/site.yml", .data = "- hosts: all\n  vars: {saved_value: true}\n" });
+    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "workspace/site.yml", .data =
+        \\- hosts: all
+        \\  vars: {saved_value: true}
+        \\
+    });
     try didSave(&server, a, .{ .object = saved.map });
     try testing.expectEqualStrings("saved_value", server.index.get(path).?.facts.var_defs[0].name);
 

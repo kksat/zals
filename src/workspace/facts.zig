@@ -509,7 +509,13 @@ test "map-rooted metadata binds only as a vars-load target" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    const galaxy = try extract(a, "/w/galaxy.yml", "namespace: acme\nversion: 1.0.0\ndependencies:\n  acme.base: '*'\n");
+    const galaxy = try extract(a, "/w/galaxy.yml",
+        \\namespace: acme
+        \\version: 1.0.0
+        \\dependencies:
+        \\  acme.base: '*'
+        \\
+    );
     try testing.expectEqual(@as(usize, 0), galaxy.var_defs.len);
     try testing.expectEqual(@as(usize, 0), galaxy.field_defs.len);
     const loaded = try galaxy.loaded(a);

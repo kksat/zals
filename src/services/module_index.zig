@@ -655,7 +655,12 @@ test "runtime module routes match YAML tree walk across edge cases" {
 }
 
 test "version field" {
-    const out = "ansible [core 2.17.1]\n  configured module search path = ['/x']\n  ansible python module location = /y\n";
+    const out =
+        \\ansible [core 2.17.1]
+        \\  configured module search path = ['/x']
+        \\  ansible python module location = /y
+        \\
+    ;
     try std.testing.expectEqualStrings("['/x']", versionField(out, "configured module search path").?);
     try std.testing.expectEqualStrings("/y", versionField(out, "ansible python module location").?);
 }

@@ -454,7 +454,14 @@ test "a task file outside a role reaches the playbooks that include it" {
     defer arena.deinit();
     const a = arena.allocator();
     const files = [_]File{
-        try file(a, "/nowhere-zals/site.yml", "- hosts: all\n  vars:\n    user: bob\n  tasks:\n    - include_tasks: tasks/common.yml\n"),
+        try file(a, "/nowhere-zals/site.yml",
+            \\- hosts: all
+            \\  vars:
+            \\    user: bob
+            \\  tasks:
+            \\    - include_tasks: tasks/common.yml
+            \\
+        ),
         try file(a, "/nowhere-zals/tasks/common.yml", "- debug: msg=\"{{ user }}\"\n"),
     };
     const reach = try reachableFiles(a, &files, "/nowhere-zals/tasks/common.yml", null, &.{});

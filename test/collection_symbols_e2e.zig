@@ -175,8 +175,12 @@ test "metadata collection layouts share role identity and containers" {
     var session = try Session.start();
     defer session.deinit();
     const cases = [_]struct { name: []const u8, target: []const u8 }{
-        .{ .name = "contract.standard.standard_role", .target = "ansible_collections/contract/standard/roles/standard_role/tasks/main.yml" },
-        .{ .name = "contract.arbitrary.arbitrary_role", .target = "ansible_collections/unusual/deep/content/roles/arbitrary_role/tasks/main.yaml" },
+        .{ .name = "contract.standard.standard_role", .target =
+        \\ansible_collections/contract/standard/roles/standard_role/tasks/main.yml
+        },
+        .{ .name = "contract.arbitrary.arbitrary_role", .target =
+        \\ansible_collections/unusual/deep/content/roles/arbitrary_role/tasks/main.yaml
+        },
         .{ .name = "contract.root.root_role", .target = "roles/root_role/tasks/main.yml" },
         .{ .name = "dotted_role", .target = "ansible_collections/contract.dotted/roles/dotted_role/tasks/main.yml" },
     };
@@ -187,9 +191,15 @@ test "metadata collection layouts share role identity and containers" {
         try session.navigation("textDocument/implementation", from, &.{case.target});
     }
     try session.symbols("_role", &.{
-        .{ .name = "standard_role", .kind = 2, .container = "contract.standard", .path = "ansible_collections/contract/standard/roles/standard_role/tasks/main.yml" },
-        .{ .name = "dotted_role", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/roles/dotted_role/tasks/main.yml" },
-        .{ .name = "arbitrary_role", .kind = 2, .container = "contract.arbitrary", .path = "ansible_collections/unusual/deep/content/roles/arbitrary_role/tasks/main.yaml" },
+        .{ .name = "standard_role", .kind = 2, .container = "contract.standard", .path =
+        \\ansible_collections/contract/standard/roles/standard_role/tasks/main.yml
+        },
+        .{ .name = "dotted_role", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/roles/dotted_role/tasks/main.yml
+        },
+        .{ .name = "arbitrary_role", .kind = 2, .container = "contract.arbitrary", .path =
+        \\ansible_collections/unusual/deep/content/roles/arbitrary_role/tasks/main.yaml
+        },
         .{ .name = "root_role", .kind = 2, .container = "contract.root", .path = "roles/root_role/tasks/main.yml" },
     });
 }
@@ -207,7 +217,9 @@ test "role symbols retain short names but match their collection-qualified ident
     var session = try Session.start();
     defer session.deinit();
     try session.symbols("CoNtRaCt.DoTtEd.DoTtEd_RoLe", &.{
-        .{ .name = "dotted_role", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/roles/dotted_role/tasks/main.yml" },
+        .{ .name = "dotted_role", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/roles/dotted_role/tasks/main.yml
+        },
     });
 }
 
@@ -257,9 +269,15 @@ test "Workspace modules have metadata collection containers and real source targ
     var session = try Session.start();
     defer session.deinit();
     try session.symbols("_probe", &.{
-        .{ .name = "standard_probe", .kind = 2, .container = "contract.standard", .path = "ansible_collections/contract/standard/plugins/modules/standard_probe.py" },
-        .{ .name = "dotted_probe", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/modules/dotted_probe.py" },
-        .{ .name = "arbitrary_probe", .kind = 2, .container = "contract.arbitrary", .path = "ansible_collections/unusual/deep/content/plugins/modules/arbitrary_probe.py" },
+        .{ .name = "standard_probe", .kind = 2, .container = "contract.standard", .path =
+        \\ansible_collections/contract/standard/plugins/modules/standard_probe.py
+        },
+        .{ .name = "dotted_probe", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/modules/dotted_probe.py
+        },
+        .{ .name = "arbitrary_probe", .kind = 2, .container = "contract.arbitrary", .path =
+        \\ansible_collections/unusual/deep/content/plugins/modules/arbitrary_probe.py
+        },
         .{ .name = "root_probe", .kind = 2, .container = "contract.root", .path = "plugins/modules/root_probe.py" },
     });
 }
@@ -268,9 +286,15 @@ test "Workspace plugins have metadata collection containers and real source targ
     var session = try Session.start();
     defer session.deinit();
     try session.symbols("_plugin", &.{
-        .{ .name = "standard_plugin", .kind = 2, .container = "contract.standard", .path = "ansible_collections/contract/standard/plugins/lookup/standard_plugin.py" },
-        .{ .name = "dotted_plugin", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/filter/dotted_plugin.py" },
-        .{ .name = "arbitrary_plugin", .kind = 2, .container = "contract.arbitrary", .path = "ansible_collections/unusual/deep/content/plugins/inventory/arbitrary_plugin.py" },
+        .{ .name = "standard_plugin", .kind = 2, .container = "contract.standard", .path =
+        \\ansible_collections/contract/standard/plugins/lookup/standard_plugin.py
+        },
+        .{ .name = "dotted_plugin", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/filter/dotted_plugin.py
+        },
+        .{ .name = "arbitrary_plugin", .kind = 2, .container = "contract.arbitrary", .path =
+        \\ansible_collections/unusual/deep/content/plugins/inventory/arbitrary_plugin.py
+        },
         .{ .name = "root_plugin", .kind = 2, .container = "contract.root", .path = "plugins/callback/root_plugin.py" },
     });
 }
@@ -287,7 +311,9 @@ test "Windows modules match collection-qualified names" {
     var session = try Session.start();
     defer session.deinit();
     try session.symbols("contract.dotted.windows_member", &.{
-        .{ .name = "windows_member", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/modules/windows_member.ps1" },
+        .{ .name = "windows_member", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/modules/windows_member.ps1
+        },
     });
 }
 
@@ -295,7 +321,9 @@ test "nested module sources use dotted plugin-relative names" {
     var session = try Session.start();
     defer session.deinit();
     try session.symbols("CONTRACT.DOTTED.NETWORK.NESTED_MEMBER", &.{
-        .{ .name = "network.nested_member", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/modules/network/nested_member.py" },
+        .{ .name = "network.nested_member", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/modules/network/nested_member.py
+        },
     });
 }
 
@@ -304,14 +332,26 @@ test "a collection query includes its public roles modules and plugins without r
     defer session.deinit();
     try session.symbols("CoNtRaCt.DoTtEd", &.{
         .{ .name = "contract.dotted", .kind = 4, .path = "ansible_collections/contract.dotted/galaxy.yml" },
-        .{ .name = "dotted_role", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/roles/dotted_role/tasks/main.yml" },
-        .{ .name = "dotted_probe", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/modules/dotted_probe.py" },
-        .{ .name = "dotted_plugin", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/filter/dotted_plugin.py" },
-        .{ .name = "windows_member", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/modules/windows_member.ps1" },
-        .{ .name = "network.nested_member", .kind = 2, .container = "contract.dotted", .path = "ansible_collections/contract.dotted/plugins/modules/network/nested_member.py" },
+        .{ .name = "dotted_role", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/roles/dotted_role/tasks/main.yml
+        },
+        .{ .name = "dotted_probe", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/modules/dotted_probe.py
+        },
+        .{ .name = "dotted_plugin", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/filter/dotted_plugin.py
+        },
+        .{ .name = "windows_member", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/modules/windows_member.ps1
+        },
+        .{ .name = "network.nested_member", .kind = 2, .container = "contract.dotted", .path =
+        \\ansible_collections/contract.dotted/plugins/modules/network/nested_member.py
+        },
     });
     try session.symbols("contract.standard.standard_plugin", &.{
-        .{ .name = "standard_plugin", .kind = 2, .container = "contract.standard", .path = "ansible_collections/contract/standard/plugins/lookup/standard_plugin.py" },
+        .{ .name = "standard_plugin", .kind = 2, .container = "contract.standard", .path =
+        \\ansible_collections/contract/standard/plugins/lookup/standard_plugin.py
+        },
     });
 }
 
@@ -371,7 +411,15 @@ test "Python source buffers never contribute YAML task or variable facts" {
     // source text, even if the whole buffer happens to be valid Ansible YAML.
     try session.client.notify("textDocument/didChange", .{
         .textDocument = .{ .uri = source.uri, .version = @as(u32, 2) },
-        .contentChanges = &.{.{ .text = "- hosts: all\n  vars:\n    source_only_var: hidden\n  tasks:\n    - name: source_only_task\n      debug: msg=hidden\n" }},
+        .contentChanges = &.{.{ .text =
+        \\- hosts: all
+        \\  vars:
+        \\    source_only_var: hidden
+        \\  tasks:
+        \\    - name: source_only_task
+        \\      debug: msg=hidden
+        \\
+        }},
     });
     try session.symbols("source_only_", &.{});
     try session.navigation("textDocument/definition", m.cursor("source-facts.yml", "{{ <source_only_var> }}"), &.{});
@@ -401,7 +449,9 @@ test "collection role symbols prefer main yaml tasks over earlier defaults files
     var session = try Session.start();
     defer session.deinit();
     try session.symbols("contract.arbitrary.arbitrary_role", &.{
-        .{ .name = "arbitrary_role", .kind = 2, .container = "contract.arbitrary", .path = "ansible_collections/unusual/deep/content/roles/arbitrary_role/tasks/main.yaml" },
+        .{ .name = "arbitrary_role", .kind = 2, .container = "contract.arbitrary", .path =
+        \\ansible_collections/unusual/deep/content/roles/arbitrary_role/tasks/main.yaml
+        },
     });
 }
 

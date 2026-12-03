@@ -123,7 +123,12 @@ test "direct ansible_collections environment path resolves the dependency with v
     defer session.deinit();
     const from = model.cursor("site.yml", "    - <fixture.root>");
     try session.definition(from, ".venv/ansible_collections/fixture/root/galaxy.yml");
-    try session.hoverExact(from, "# Selected root collection\n\nCollection installed directly into the selected environment root.\n");
+    try session.hoverExact(from,
+        \\# Selected root collection
+        \\
+        \\Collection installed directly into the selected environment root.
+        \\
+    );
 }
 
 test "relative direct collection paths retain server cwd meaning for navigation and modules" {
@@ -132,8 +137,15 @@ test "relative direct collection paths retain server cwd meaning for navigation 
     defer session.deinit();
     const collection = model.cursor("configs/direct/site.yml", "    - <fixture.root>\n");
     try session.definition(collection, ".venv/ansible_collections/fixture/root/galaxy.yml");
-    try session.hoverExact(collection, "# Selected root collection\n\nCollection installed directly into the selected environment root.\n");
-    try session.definition(model.cursor("configs/direct/site.yml", "    - role: fixture.root.<probe>"), ".venv/ansible_collections/fixture/root/roles/probe/tasks/main.yml");
+    try session.hoverExact(collection,
+        \\# Selected root collection
+        \\
+        \\Collection installed directly into the selected environment root.
+        \\
+    );
+    try session.definition(model.cursor("configs/direct/site.yml", "    - role: fixture.root.<probe>"),
+        \\.venv/ansible_collections/fixture/root/roles/probe/tasks/main.yml
+    );
     const module = model.cursor("configs/direct/site.yml", "    - fixture.root.<probe>:");
     try session.definition(module, ".venv/ansible_collections/fixture/root/plugins/modules/probe.py");
     try session.hover(module, "Selected root module documentation");
@@ -145,8 +157,15 @@ test "nearest config can name ansible_collections directly with venv disabled" {
     defer session.deinit();
     const collection = model.cursor("configs/direct/site.yml", "    - <fixture.root>\n");
     try session.definition(collection, ".venv/ansible_collections/fixture/root/galaxy.yml");
-    try session.hoverExact(collection, "# Selected root collection\n\nCollection installed directly into the selected environment root.\n");
-    try session.definition(model.cursor("configs/direct/site.yml", "    - role: fixture.root.<probe>"), ".venv/ansible_collections/fixture/root/roles/probe/tasks/main.yml");
+    try session.hoverExact(collection,
+        \\# Selected root collection
+        \\
+        \\Collection installed directly into the selected environment root.
+        \\
+    );
+    try session.definition(model.cursor("configs/direct/site.yml", "    - role: fixture.root.<probe>"),
+        \\.venv/ansible_collections/fixture/root/roles/probe/tasks/main.yml
+    );
     const module = model.cursor("configs/direct/site.yml", "    - fixture.root.<probe>:");
     try session.definition(module, ".venv/ansible_collections/fixture/root/plugins/modules/probe.py");
     try session.hover(module, "Selected root module documentation");
@@ -169,7 +188,12 @@ test "direct collection aliases preserve path order and do not duplicate module 
         defer session.deinit();
         const collection = model.cursor("site.yml", "    - <fixture.root>");
         try session.definition(collection, ".venv/ansible_collections/fixture/root/galaxy.yml");
-        try session.hoverExact(collection, "# Selected root collection\n\nCollection installed directly into the selected environment root.\n");
+        try session.hoverExact(collection,
+            \\# Selected root collection
+            \\
+            \\Collection installed directly into the selected environment root.
+            \\
+        );
         const module = model.cursor("site.yml", "      fixture.root.<probe>:");
         try session.definition(module, ".venv/ansible_collections/fixture/root/plugins/modules/probe.py");
         try session.hover(module, "Selected root module documentation");
@@ -204,15 +228,23 @@ test "direct collection aliases preserve path order and do not duplicate module 
 test "selected venv includes every POSIX site-packages alongside its root" {
     var session = try Session.start(".venv", .{});
     defer session.deinit();
-    try session.definition(model.cursor("layouts.yml", "    - <fixture.posix>\n"), ".venv/lib/python3.12/site-packages/ansible_collections/fixture/posix/galaxy.yml");
-    try session.definition(model.cursor("layouts.yml", "    - <fixture.posix_next>"), ".venv/lib/python3.13/site-packages/ansible_collections/fixture/posix_next/galaxy.yml");
+    try session.definition(model.cursor("layouts.yml", "    - <fixture.posix>\n"),
+        \\.venv/lib/python3.12/site-packages/ansible_collections/fixture/posix/galaxy.yml
+    );
+    try session.definition(model.cursor("layouts.yml", "    - <fixture.posix_next>"),
+        \\.venv/lib/python3.13/site-packages/ansible_collections/fixture/posix_next/galaxy.yml
+    );
 }
 
 test "selected Windows venv includes root before site-packages" {
     var session = try Session.start("windows-env", .{});
     defer session.deinit();
-    try session.definition(model.cursor("layouts.yml", "    - <fixture.windows>"), "windows-env/Lib/site-packages/ansible_collections/fixture/windows/galaxy.yml");
-    try session.definition(model.cursor("site.yml", "    - <fixture.root>"), "windows-env/ansible_collections/fixture/root/galaxy.yml");
+    try session.definition(model.cursor("layouts.yml", "    - <fixture.windows>"),
+        \\windows-env/Lib/site-packages/ansible_collections/fixture/windows/galaxy.yml
+    );
+    try session.definition(model.cursor("site.yml", "    - <fixture.root>"),
+        \\windows-env/ansible_collections/fixture/root/galaxy.yml
+    );
 }
 
 test "selected venv root collection definition and hover" {
@@ -369,7 +401,9 @@ test "venv selection, empty disable, CLI override, and path precedence are prese
         var s = try Session.start(".venv", .{ .collections_path = "", .use_fixture_config = false });
         defer s.deinit();
         try s.definition(from, "configured/ansible_collections/fixture/root/galaxy.yml");
-        try s.definition(model.cursor("adjacent/site.yml", "    - <fixture.root>"), "adjacent/collections/ansible_collections/fixture/root/galaxy.yml");
+        try s.definition(model.cursor("adjacent/site.yml", "    - <fixture.root>"),
+            \\adjacent/collections/ansible_collections/fixture/root/galaxy.yml
+        );
     }
     {
         var arena = std.heap.ArenaAllocator.init(std.testing.allocator);

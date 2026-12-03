@@ -279,8 +279,14 @@ test "installed collection files are recognized by their manifest" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const root = try tmp.dir.realPathFileAlloc(std.testing.io, ".", arena.allocator());
-    const installed = try std.fs.path.join(arena.allocator(), &.{ root, "collections/ansible_collections/acme/installed/roles/r/tasks/main.yml" });
-    const source = try std.fs.path.join(arena.allocator(), &.{ root, "collections/ansible_collections/acme/source/roles/r/tasks/main.yml" });
+    const installed = try std.fs.path.join(arena.allocator(), &.{
+        root,
+        \\collections/ansible_collections/acme/installed/roles/r/tasks/main.yml
+    });
+    const source = try std.fs.path.join(arena.allocator(), &.{
+        root,
+        \\collections/ansible_collections/acme/source/roles/r/tasks/main.yml
+    });
     try testing.expect(isInstalledCollectionFile(installed));
     try testing.expect(!isInstalledCollectionFile(source));
     try testing.expect(!isInstalledCollectionFile(try std.fs.path.join(arena.allocator(), &.{ root, "roles/r/tasks/main.yml" })));

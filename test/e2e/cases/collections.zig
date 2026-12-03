@@ -35,8 +35,16 @@ const rollout_refs: []const m.ExpectedLocation = &.{
     m.span(rollback_tasks, "name: <example.rollout>.snapshot"),
 };
 const shared_refs: []const m.ExpectedLocation = &.{
-    m.span("playbooks/collection-overrides.yml", "Notify with a task collection override\n      collections:\n        - <example.shared>"),
-    m.span("playbooks/collection-overrides.yml", "Notify with a block collection override\n      collections:\n        - <example.shared>"),
+    m.span("playbooks/collection-overrides.yml",
+        \\Notify with a task collection override
+        \\      collections:
+        \\        - <example.shared>
+    ),
+    m.span("playbooks/collection-overrides.yml",
+        \\Notify with a block collection override
+        \\      collections:
+        \\        - <example.shared>
+    ),
     m.span(req, "name: <example.shared>"),
     m.span(galaxy, "  <example.shared>: \">=1.0.0\""),
     m.span(preflight_meta, "  - <example.shared>\ndependencies:"),
@@ -130,13 +138,21 @@ pub const all = [_]m.Case{
     .{
         .name = "collection/task declaration: definition opens Workspace galaxy.yml",
         .method = .definition,
-        .from = m.cursor(rollout, "- name: Run a collection-scoped task\n      collections:\n        - <example.shared>"),
+        .from = m.cursor(rollout,
+            \\- name: Run a collection-scoped task
+            \\      collections:
+            \\        - <example.shared>
+        ),
         .expected = &.{m.fileStart(shared_galaxy)},
     },
     .{
         .name = "collection/task declaration: references include the block declaration",
         .method = .references,
-        .from = m.cursor(rollout, "- name: Run a collection-scoped task\n      collections:\n        - <example.shared>"),
+        .from = m.cursor(rollout,
+            \\- name: Run a collection-scoped task
+            \\      collections:
+            \\        - <example.shared>
+        ),
         .expected = shared_refs,
     },
     .{
