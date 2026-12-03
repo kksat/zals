@@ -218,14 +218,25 @@ fn reservedDataCases() [40]m.Case {
                 .include_declaration = false,
                 .expected = &.{m.span(group.read.path, group.read.snippet)},
             };
-            out[i + 1] = .{ .name = "field/reserved data under " ++ group.name ++ ": exactly one declaration", .method = .references, .from = origin, .include_declaration = true, .expected = &.{ m.span(group.read.path, group.read.snippet), m.span(group.key.path, group.key.snippet) } };
+            out[i + 1] = .{
+                .name = "field/reserved data under " ++ group.name ++ ": exactly one declaration",
+                .method = .references,
+                .from = origin,
+                .include_declaration = true,
+                .expected = &.{ m.span(group.read.path, group.read.snippet), m.span(group.key.path, group.key.snippet) },
+            };
             out[i + 2] = .{
                 .name = "field/reserved data under " ++ group.name ++ ": exactly one definition",
                 .method = .definition,
                 .from = origin,
                 .expected = &.{m.span(group.key.path, group.key.snippet)},
             };
-            out[i + 3] = .{ .name = "field/reserved data under " ++ group.name ++ ": concrete implementation respects binding context", .method = .implementation, .from = origin, .expected = if (g == 3 and n == 1) &.{} else &.{m.span(group.key.path, group.key.snippet)} };
+            out[i + 3] = .{
+                .name = "field/reserved data under " ++ group.name ++ ": concrete implementation respects binding context",
+                .method = .implementation,
+                .from = origin,
+                .expected = if (g == 3 and n == 1) &.{} else &.{m.span(group.key.path, group.key.snippet)},
+            };
             out[i + 4] = .{
                 .name = "field/reserved data under " ++ group.name ++ ": one candidate hover",
                 .method = .hover,
@@ -267,10 +278,39 @@ pub const all = ordinaryCases() ++ schemaOnlyCases() ++ escapedKeyCases() ++ res
     .{ .name = "field/module argument key: no reads", .method = .references, .from = m.cursor("negative/field-module-options.yml",
         \\          <module_data_leaf>: module-option-not-binding
     ), .include_declaration = false, .expected = &.{} },
-    .{ .name = "field/module argument key: no declarations", .method = .references, .from = m.cursor("negative/field-module-options.yml", "          <module_data_leaf>: module-option-not-binding"), .include_declaration = true, .expected = &.{} },
-    .{ .name = "field/module argument key: no definition", .method = .definition, .from = m.cursor("negative/field-module-options.yml", "          <module_data_leaf>: module-option-not-binding"), .expected = &.{} },
-    .{ .name = "field/module argument key: no implementation", .method = .implementation, .from = m.cursor("negative/field-module-options.yml", "          <module_data_leaf>: module-option-not-binding"), .expected = &.{} },
-    .{ .name = "field/module argument key: no field hover", .method = .hover, .from = m.cursor("negative/field-module-options.yml", "          <module_data_leaf>: module-option-not-binding"), .expected = &.{} },
+    .{
+        .name = "field/module argument key: no declarations",
+        .method = .references,
+        .from = m.cursor("negative/field-module-options.yml",
+            \\          <module_data_leaf>: module-option-not-binding
+        ),
+        .include_declaration = true,
+        .expected = &.{},
+    },
+    .{
+        .name = "field/module argument key: no definition",
+        .method = .definition,
+        .from = m.cursor("negative/field-module-options.yml",
+            \\          <module_data_leaf>: module-option-not-binding
+        ),
+        .expected = &.{},
+    },
+    .{
+        .name = "field/module argument key: no implementation",
+        .method = .implementation,
+        .from = m.cursor("negative/field-module-options.yml",
+            \\          <module_data_leaf>: module-option-not-binding
+        ),
+        .expected = &.{},
+    },
+    .{
+        .name = "field/module argument key: no field hover",
+        .method = .hover,
+        .from = m.cursor("negative/field-module-options.yml",
+            \\          <module_data_leaf>: module-option-not-binding
+        ),
+        .expected = &.{},
+    },
     .{
         .name = "field/module argument reserved key: not a variable-value binding",
         .method = .references,
@@ -408,7 +448,13 @@ pub const all = ordinaryCases() ++ schemaOnlyCases() ++ escapedKeyCases() ++ res
         .include_declaration = false,
         .expected = &.{m.span(tasks, "/ {{ <unbound_field> }}")},
     },
-    .{ .name = "field/root control: declarations exclude the member", .method = .references, .from = root, .include_declaration = true, .expected = &.{ m.span(tasks, "/ {{ <unbound_field> }}"), m.span(defaults, "<unbound_field>: unrelated-root-value") } },
+    .{
+        .name = "field/root control: declarations exclude the member",
+        .method = .references,
+        .from = root,
+        .include_declaration = true,
+        .expected = &.{ m.span(tasks, "/ {{ <unbound_field> }}"), m.span(defaults, "<unbound_field>: unrelated-root-value") },
+    },
     .{
         .name = "field/root control: definition remains a root key",
         .method = .definition,

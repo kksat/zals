@@ -306,7 +306,18 @@ pub const all = passedCases() ++ referenceCases() ++ [_]m.Case{
         .include_declaration = false,
         .expected = &.{},
     },
-    .{ .name = "field parameter/schema-only: complete declarations", .method = .references, .from = schema_only, .include_declaration = true, .expected = &.{ m.span(play, "            <declared_only_region>: passed-schema-only-region"), m.span(specs, schema_leaf) } },
+    .{
+        .name = "field parameter/schema-only: complete declarations",
+        .method = .references,
+        .from = schema_only,
+        .include_declaration = true,
+        .expected = &.{
+            m.span(play,
+                \\            <declared_only_region>: passed-schema-only-region
+            ),
+            m.span(specs, schema_leaf),
+        },
+    },
     .{
         .name = "field parameter/schema-only option: no reads",
         .method = .references,
@@ -314,7 +325,18 @@ pub const all = passedCases() ++ referenceCases() ++ [_]m.Case{
         .include_declaration = false,
         .expected = &.{},
     },
-    .{ .name = "field parameter/schema-only option: same complete declarations", .method = .references, .from = m.cursor(specs, schema_leaf), .include_declaration = true, .expected = &.{ m.span(play, "            <declared_only_region>: passed-schema-only-region"), m.span(specs, schema_leaf) } },
+    .{
+        .name = "field parameter/schema-only option: same complete declarations",
+        .method = .references,
+        .from = m.cursor(specs, schema_leaf),
+        .include_declaration = true,
+        .expected = &.{
+            m.span(play,
+                \\            <declared_only_region>: passed-schema-only-region
+            ),
+            m.span(specs, schema_leaf),
+        },
+    },
     .{
         .name = "field parameter/schema-only: documented hover",
         .method = .hover,
@@ -395,5 +417,10 @@ pub const all = passedCases() ++ referenceCases() ++ [_]m.Case{
         .from = endpoint,
         .expected = &.{m.span(specs, endpoint_spec)},
     },
-    .{ .name = "field parameter/intermediate dictionary key: exact callee mapping keys", .method = .implementation, .from = endpoint, .expected = &.{ m.span(receiver ++ "vars/main.yml", "  <endpoint>:\n    region_name: receiver-region-vars"), m.span(receiver ++ "defaults/main.yml", "  <endpoint>:\n    region_name: receiver-region-default") } },
+    .{
+        .name = "field parameter/intermediate dictionary key: exact callee mapping keys",
+        .method = .implementation,
+        .from = endpoint,
+        .expected = &.{ m.span(receiver ++ "vars/main.yml", "  <endpoint>:\n    region_name: receiver-region-vars"), m.span(receiver ++ "defaults/main.yml", "  <endpoint>:\n    region_name: receiver-region-default") },
+    },
 };
