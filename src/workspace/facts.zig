@@ -185,7 +185,8 @@ fn extractDependencyWithParser(
     var raw_role_refs = std.array_list.Managed(RoleRef).init(scratch);
     var role_path = std.array_list.Managed(*Node).init(scratch);
     for (forest.roots) |r| try walkRoleRefs(a, &interner, &forest, path, r, &role_path, &raw_role_refs);
-    const role_refs: []const RoleRef = if (raw_role_refs.items.len == 0) &.{} else try a.dupe(RoleRef, raw_role_refs.items);
+    const no_role_refs = raw_role_refs.items.len == 0;
+    const role_refs: []const RoleRef = if (no_role_refs) &.{} else try a.dupe(RoleRef, raw_role_refs.items);
 
     const sym = symbols.collect(scratch, &forest, path) catch symbols.Result{};
     const syms = try internSymbols(a, &interner, sym.symbols);

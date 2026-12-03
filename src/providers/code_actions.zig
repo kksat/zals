@@ -1000,7 +1000,11 @@ test "no debug or extract action for any built-in import_playbook spelling" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    for ([_][]const u8{ "import_playbook", "ansible.builtin.import_playbook", "ansible.legacy.import_playbook" }) |name| {
+    for ([_][]const u8{
+        "import_playbook",
+        "ansible.builtin.import_playbook",
+        "ansible.legacy.import_playbook",
+    }) |name| {
         const src = try std.fmt.allocPrint(a, "- {s}: \"{{{{ playbook_name }}}}\"\n  vars: {{x: 1}}\n", .{name});
         for ([_][]const u8{ "playbook_name", "x: 1" }) |at| {
             const off = std.mem.indexOf(u8, src, at).?;

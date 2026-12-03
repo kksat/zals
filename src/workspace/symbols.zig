@@ -40,7 +40,14 @@ pub fn collect(a: Allocator, forest: *const yaml.Forest, path: []const u8) !Resu
             for (root.items) |play| {
                 if (!play.isMap()) continue;
                 const play_name = nameOf(play) orelse "";
-                if (nameNode(play)) |n| try out.append(.{ .name = try a.dupe(u8, play_name), .kind = .play, .start = n.start, .end = n.end });
+                if (nameNode(play)) |n| {
+                    try out.append(.{
+                        .name = try a.dupe(u8, play_name),
+                        .kind = .play,
+                        .start = n.start,
+                        .end = n.end,
+                    });
+                }
                 var lists = plays.taskLists(play, plays.classify(play, .{}));
                 while (lists.next()) |list| {
                     try tasks(a, list.seq, if (list.handler) .handler else .task, play_name, &out);
@@ -58,7 +65,13 @@ fn tasks(a: Allocator, seq: *Node, kind: Kind, play: []const u8, out: *std.array
     for (seq.items) |item| {
         if (!item.isMap()) continue;
         if (nameNode(item)) |n| {
-            try out.append(.{ .name = try a.dupe(u8, n.stringValue().?), .kind = kind, .play = try a.dupe(u8, play), .start = n.start, .end = n.end });
+            try out.append(.{
+                .name = try a.dupe(u8, n.stringValue().?),
+                .kind = kind,
+                .play = try a.dupe(u8, play),
+                .start = n.start,
+                .end = n.end,
+            });
         }
         var lists = plays.taskLists(item, plays.classify(item, .{}));
         while (lists.next()) |list| try tasks(a, list.seq, kind, play, out);

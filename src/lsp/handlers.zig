@@ -114,7 +114,10 @@ fn sendIndexScanning(self: *Server, a: Allocator, id: Value) !void {
 /// Rename refusals the user can act on, reported as LSP RequestFailed.
 fn renameRefusal(err: anyerror) ?[]const u8 {
     return switch (err) {
-        error.RenameNeedsWorkspace => "cannot rename: this file has no Workspace (no root marker such as .git above it), so callers outside its Role or Playbook would be missed",
+        error.RenameNeedsWorkspace =>
+        \\cannot rename: this file has no Workspace (no root marker such as .git above it), so callers
+        \\outside its Role or Playbook would be missed
+        ,
         error.VariableAlreadyExists => "cannot rename: a variable with this name already exists in the Workspace",
         else => null,
     };
@@ -204,7 +207,9 @@ fn collectTaskKeys(node: *const @import("../yaml/root.zig").Node, out: *std.arra
         .seq => for (node.items) |item| collectTaskKeys(item, out),
         .map => for (node.items) |pair| {
             const key = (pair.key orelse continue).stringValue() orelse continue;
-            if (!keywords.isPlayKeyword(key) and !keywords.isBlockKeyword(key) and !keywords.isRoleKeyword(key) and !keywords.isTaskKeyword(key)) {
+            const structural = keywords.isPlayKeyword(key) or keywords.isBlockKeyword(key);
+            const role_or_task = keywords.isRoleKeyword(key) or keywords.isTaskKeyword(key);
+            if (!structural and !role_or_task) {
                 out.append(key) catch {};
             }
             if (pair.val) |v| {

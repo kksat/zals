@@ -38,7 +38,14 @@ pub const Transport = struct {
             };
             var available: windows.DWORD = 0;
             // A closed pipe or non-pipe input should fall through to read.
-            if (Pipe.PeekNamedPipe(self.in_file.handle, null, 0, null, &available, null) == 0 or available > 0) return true;
+            if (Pipe.PeekNamedPipe(
+                self.in_file.handle,
+                null,
+                0,
+                null,
+                &available,
+                null,
+            ) == 0 or available > 0) return true;
             @import("../sync.zig").sleep(@as(u64, @intCast(timeout_ms)) * std.time.ns_per_ms);
             return false;
         }

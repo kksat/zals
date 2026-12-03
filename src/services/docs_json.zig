@@ -64,9 +64,10 @@ pub fn validate(scratch: Allocator, bytes: []const u8) bool {
                     }
                 },
                 .string, .allocated_string => |key| {
-                    const gop = frames.items[frames.items.len - 1].object.keys.getOrPut(scratch, key) catch return false;
+                    const frame = &frames.items[frames.items.len - 1];
+                    const gop = frame.object.keys.getOrPut(scratch, key) catch return false;
                     if (gop.found_existing) return false;
-                    frames.items[frames.items.len - 1].object.expect_key = false;
+                    frame.object.expect_key = false;
                 },
                 else => return false,
             }
@@ -639,7 +640,8 @@ pub const Parser = struct {
         return try self.arena.dupe(u8, aw.written());
     }
 
-    const WriteError = std.Io.Writer.Error || Allocator.Error || Scanner.AllocError || Scanner.PeekError || error{UnexpectedToken};
+    const ScannerErrors = Scanner.AllocError || Scanner.PeekError;
+    const WriteError = std.Io.Writer.Error || Allocator.Error || ScannerErrors || error{UnexpectedToken};
 
     fn writeJson(self: *Parser, jw: *std.json.Stringify) WriteError!void {
         const tok = try self.tokenScratch();

@@ -49,7 +49,8 @@ fn declarationMap(file_path: []const u8, path: []*Node, i: usize) bool {
         .task, .block => if (map.parent.?.parent != null) true else blk: {
             // A bare task root declares role context only for a role Module.
             const ref = plays.module(map) orelse break :blk false;
-            break :blk ref.is_key and (plays.isAction(ref.name, "include_role") or plays.isAction(ref.name, "import_role"));
+            const include_like = plays.isAction(ref.name, "include_role") or plays.isAction(ref.name, "import_role");
+            break :blk ref.is_key and include_like;
         },
         else => false,
     };
