@@ -591,7 +591,11 @@ test "rename leaves Installed collections untouched" {
 
     // Renaming a variable in the Workspace edits only the Workspace files,
     // even when an Installed collection uses the same variable name.
-    const shared = try parseWorkspaceEdit(a, try client.request("textDocument/rename", .{ .textDocument = .{ .uri = defaults_uri }, .position = anchor.Position{ .line = 1, .character = 2 }, .newName = "http_port" }), "http_port");
+    const shared = try parseWorkspaceEdit(
+        a,
+        try client.request("textDocument/rename", .{ .textDocument = .{ .uri = defaults_uri }, .position = anchor.Position{ .line = 1, .character = 2 }, .newName = "http_port" }),
+        "http_port",
+    );
     std.mem.sort(anchor.Location, shared, {}, lessLocation);
     try expectLocations(&.{
         .{ .uri = defaults_uri, .range = range(1, 0, 1, 11) },

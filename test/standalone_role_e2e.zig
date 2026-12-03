@@ -107,7 +107,11 @@ fn standaloneRole(comptime name: []const u8, comptime ext: []const u8, vars: []c
         try nav.locations("textDocument/references", origin, root_with_declarations, true);
         try nav.locations("textDocument/definition", origin, root_definitions, false);
         try nav.locations("textDocument/implementation", origin, root_implementations, false);
-        try nav.hover(origin, &.{ "**Variable** `hardening_config`", "**Active:**", "8080", "(role_vars)", "(role_defaults)", "(argument_specs)" }, &.{ "(vars_files)", "Elsewhere in the Workspace" });
+        try nav.hover(
+            origin,
+            &.{ "**Variable** `hardening_config`", "**Active:**", "8080", "(role_vars)", "(role_defaults)", "(argument_specs)" },
+            &.{ "(vars_files)", "Elsewhere in the Workspace" },
+        );
     }
 
     // Structured fields retain the same Role precedence; declarations remain
@@ -146,7 +150,11 @@ fn standaloneRole(comptime name: []const u8, comptime ext: []const u8, vars: []c
         try nav.locations("textDocument/references", origin, fields_with_declarations, true);
         try nav.locations("textDocument/definition", origin, field_definitions, false);
         try nav.locations("textDocument/implementation", origin, field_implementations, false);
-        try nav.hover(origin, &.{ "**Variable field** `port`", "**Active:** `8080`", "(role_vars)", "(role_defaults)", "Port used by the standalone Role." }, &.{ "(vars_files)", "Elsewhere in the Workspace" });
+        try nav.hover(
+            origin,
+            &.{ "**Variable field** `port`", "**Active:** `8080`", "(role_vars)", "(role_defaults)", "Port used by the standalone Role." },
+            &.{ "(vars_files)", "Elsewhere in the Workspace" },
+        );
     }
 
     for ([_]struct { origin: m.Anchor, target: m.ExpectedLocation }{
