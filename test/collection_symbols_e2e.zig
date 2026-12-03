@@ -100,7 +100,9 @@ const Session = struct {
         if (result != .array) return error.InvalidSymbolResult;
         if (result.array.items.len != expected.len) {
             std.debug.print("Query '{s}': expected {d} symbols, got {d}: {s}\n", .{
-                query,                                                                   expected.len, result.array.items.len,
+                query,
+                expected.len,
+                result.array.items.len,
                 try std.json.Stringify.valueAlloc(self.resolver.allocator, result, .{}),
             });
             return error.UnexpectedSymbols;
@@ -119,7 +121,10 @@ const Session = struct {
             }
             if (!matched) {
                 std.debug.print("Query '{s}': missing {s} in {s} -> {s}\nActual: {s}\n", .{
-                    query,                                                                   symbol.name, symbol.container, symbol.path,
+                    query,
+                    symbol.name,
+                    symbol.container,
+                    symbol.path,
                     try std.json.Stringify.valueAlloc(self.resolver.allocator, result, .{}),
                 });
                 return error.MissingExpectedSymbol;

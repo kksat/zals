@@ -29,7 +29,14 @@ const Session = struct {
 
     fn openDisk(self: *Session, relative: []const u8) ![]const u8 {
         const u = try self.uri(relative);
-        try self.client.notify("textDocument/didOpen", .{ .textDocument = .{ .uri = u, .languageId = "yaml", .version = @as(u32, 1), .text = try self.resolver.readText(relative) } });
+        try self.client.notify("textDocument/didOpen", .{
+            .textDocument = .{
+                .uri = u,
+                .languageId = "yaml",
+                .version = @as(u32, 1),
+                .text = try self.resolver.readText(relative),
+            },
+        });
         return u;
     }
 
@@ -289,7 +296,8 @@ fn lessLocation(_: void, left: anchor.Location, right: anchor.Location) bool {
     const order = std.mem.order(u8, left.uri, right.uri);
     if (order != .eq) return order == .lt;
     if (left.range.start.line != right.range.start.line) return left.range.start.line < right.range.start.line;
-    if (left.range.start.character != right.range.start.character) return left.range.start.character < right.range.start.character;
+    if (left.range.start.character != right.range.start.character)
+        return left.range.start.character < right.range.start.character;
     if (left.range.end.line != right.range.end.line) return left.range.end.line < right.range.end.line;
     return left.range.end.character < right.range.end.character;
 }

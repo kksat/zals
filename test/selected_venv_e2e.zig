@@ -338,7 +338,8 @@ test "selected venv module options receive schema-aware semantic tokens" {
     while (i + 4 < data.array.items.len) : (i += 5) {
         const delta_line = data.array.items[i].integer;
         line += delta_line;
-        character = if (delta_line == 0) character + data.array.items[i + 1].integer else data.array.items[i + 1].integer;
+        const delta_character = data.array.items[i + 1].integer;
+        character = if (delta_line == 0) character + delta_character else delta_character;
         if (line == expected.range.start.line and character == expected.range.start.character) {
             try std.testing.expectEqual(@as(i64, 7), data.array.items[i + 2].integer);
             try std.testing.expectEqual(session.method_token, data.array.items[i + 3].integer);
