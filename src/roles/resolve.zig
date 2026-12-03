@@ -19,7 +19,16 @@ const Allocator = std.mem.Allocator;
 const paths = @import("../paths.zig");
 
 /// Conventional role subdirectories.
-pub const role_subdirs = [_][]const u8{ "tasks", "handlers", "defaults", "vars", "meta", "templates", "files", "library" };
+pub const role_subdirs = [_][]const u8{
+    "tasks",
+    "handlers",
+    "defaults",
+    "vars",
+    "meta",
+    "templates",
+    "files",
+    "library",
+};
 
 /// Metadata-defined collection directories belonging to the referencing Workspace.
 pub const WorkspaceCollection = struct { name: []const u8, dir: []const u8, metadata_uri: []const u8 };

@@ -142,7 +142,9 @@ fn tagIs(body: []const u8, name: []const u8) bool {
     const start: usize = if (body.len > 0 and (body[0] == '-' or body[0] == '+')) 1 else 0;
     // Jinja accepts preservation at endraw's closing edge, but not raw's.
     const preserve_end = std.mem.eql(u8, name, "endraw");
-    const end = if (body.len > 0 and (body[body.len - 1] == '-' or (preserve_end and body[body.len - 1] == '+'))) body.len - 1 else body.len;
+    const ends_with_trim = body.len > 0 and body[body.len - 1] == '-';
+    const ends_with_preserve = preserve_end and body.len > 0 and body[body.len - 1] == '+';
+    const end = if (ends_with_trim or ends_with_preserve) body.len - 1 else body.len;
     if (end < start) return false;
     return std.mem.eql(u8, std.mem.trim(u8, body[start..end], " \t\r\n"), name);
 }
@@ -211,7 +213,13 @@ fn scanExpressionNames(
                 const close = skipWhitespace(text, end);
                 if (end > start + 1 and text[end - 1] == text[start] and close < text.len and text[close] == ']') {
                     // Names preserve raw literal contents; escapes are not decoded.
-                    if (!assignment_target and !followedByCall(text, close + 1)) try out.append(.{ .name = text[start + 1 .. end - 1], .start = base + start + 1, .end = base + end - 1 });
+                    if (!assignment_target and !followedByCall(text, close + 1)) {
+                        try out.append(.{
+                            .name = text[start + 1 .. end - 1],
+                            .start = base + start + 1,
+                            .end = base + end - 1,
+                        });
+                    }
                     i = close + 1;
                     prev = .other;
                     continue;
@@ -239,11 +247,14 @@ fn scanExpressionNames(
             var j = i;
             while (j < text.len and isIdentChar(text[j])) j += 1;
             const word = text[i..j];
-            can_subscript = prev == .dot or (!isKeyword(word) and prev != .pipe and prev != .is_test and prev != .plugin_dot);
+            const ordinary_name = !isKeyword(word) and prev != .pipe and prev != .is_test and prev != .plugin_dot;
+            can_subscript = prev == .dot or ordinary_name;
             // Member/plugin context wins over keyword spelling: data.is is a
             // field, while acme.is.filter after a pipe is a qualified filter.
             if (prev == .dot) {
-                if (names == .fields and !assignment_target and !followedByCall(text, j)) try out.append(.{ .name = word, .start = base + i, .end = base + j });
+                if (names == .fields and !assignment_target and !followedByCall(text, j)) {
+                    try out.append(.{ .name = word, .start = base + i, .end = base + j });
+                }
                 prev = .other;
             } else if (prev == .is_test and std.mem.eql(u8, word, "not")) {
                 prev = .is_test;
@@ -417,7 +428,21 @@ test "isValidIdentifier rejects Jinja and Python keywords" {
     for ([_][]const u8{ "app_port", "_private", "var2" }) |valid| {
         try testing.expect(isValidIdentifier(valid));
     }
-    for ([_][]const u8{ "", "1port", "a-b", "true", "None", "class", "def", "lambda", "return", "pass", "yield", "async", "await" }) |invalid| {
+    for ([_][]const u8{
+        "",
+        "1port",
+        "a-b",
+        "true",
+        "None",
+        "class",
+        "def",
+        "lambda",
+        "return",
+        "pass",
+        "yield",
+        "async",
+        "await",
+    }) |invalid| {
         try testing.expect(!isValidIdentifier(invalid));
     }
 }

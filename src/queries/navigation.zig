@@ -344,7 +344,8 @@ test "without a Workspace a file outside a Role's conventional directories is it
     try fixture.write("r/meta/main.yml", "---\n");
     try fixture.write("r/defaults/main.yml", "app_name: demo\n");
     try fixture.write("r/molecule/default/converge.yml", converge);
-    const defs = (try locationsAt(&fixture, "r/molecule/default/converge.yml", converge, "{{ app_name", 3, .definition)).?;
+    const converge_path = "r/molecule/default/converge.yml";
+    const defs = (try locationsAt(&fixture, converge_path, converge, "{{ app_name", 3, .definition)).?;
     try testing.expectEqual(@as(usize, 1), defs.len);
     try expectAt(defs[0], try fixture.uri("r/molecule/default/converge.yml"), 2, 4);
 }
@@ -379,7 +380,8 @@ test "without a Workspace a map-rooted file binds only through a load in the fil
     fixture.lease.?.release();
     fixture.lease = null;
     // Nothing loads galaxy.yml, so its key is not a navigation subject.
-    try testing.expect((try locationsAt(&fixture, "galaxy.yml", "version: 1.0.0\n", "version", 0, .definition)) == null);
+    const galaxy_defs = try locationsAt(&fixture, "galaxy.yml", "version: 1.0.0\n", "version", 0, .definition);
+    try testing.expect(galaxy_defs == null);
 }
 
 test "without a Workspace include_vars outranks vars_files in a playbook" {

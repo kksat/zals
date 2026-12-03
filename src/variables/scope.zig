@@ -246,7 +246,8 @@ fn appendResolved(
     site: definitions.Site,
     out: *std.array_list.Managed(VarFileLoad),
 ) !void {
-    if (target.len == 0 or std.mem.indexOf(u8, target, "{{") != null or std.mem.indexOf(u8, target, "{%") != null) return;
+    const is_templated = std.mem.indexOf(u8, target, "{{") != null or std.mem.indexOf(u8, target, "{%") != null;
+    if (target.len == 0 or is_templated) return;
     const path = try file_refs.resolveTarget(allocator, .vars_file, target, file_path, root);
     try out.append(.{ .path = path, .site = site });
 }

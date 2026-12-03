@@ -40,14 +40,16 @@ pub const Query = struct {
     fn occurrence(self: *Query, subject: *Subject, group: Group) !?variables.Cursor {
         if (group == .field) {
             if (!subject.field_checked) {
-                const found = if (try self.context.documentFacts(subject.doc.uri)) |facts| view.fieldOccurrenceAt(facts, subject.offset) else null;
+                const facts = try self.context.documentFacts(subject.doc.uri);
+                const found = if (facts) |f| view.fieldOccurrenceAt(f, subject.offset) else null;
                 subject.field = try self.bound(subject, found);
                 subject.field_checked = true;
             }
             return subject.field;
         }
         if (!subject.root_checked) {
-            const found = if (try self.context.documentFacts(subject.doc.uri)) |facts| view.occurrenceAt(facts, subject.offset) else null;
+            const facts = try self.context.documentFacts(subject.doc.uri);
+            const found = if (facts) |f| view.occurrenceAt(f, subject.offset) else null;
             subject.root = try self.bound(subject, found);
             subject.root_checked = true;
         }
@@ -81,7 +83,8 @@ pub const Query = struct {
 
     pub fn parameterLocations(self: *Query, subject: *Subject, target: Target, field: bool) !?[]const types.Location {
         const passed = (try parameters.contextAt(self.context, subject, field)) orelse return null;
-        return if (target == .definition) parameters.definition(self.context, passed) else try parameters.implementation(self.context, passed);
+        if (target == .definition) return parameters.definition(self.context, passed);
+        return try parameters.implementation(self.context, passed);
     }
 
     fn namedLocations(
@@ -168,7 +171,8 @@ pub const Query = struct {
     /// callees, so it fails with error.RenameNeedsWorkspace.
     fn renameTarget(self: *Query, subject: *Subject) !?variables.Cursor {
         const current = (try self.occurrence(subject, .root)) orelse return null;
-        if (!variables.jinja.isValidIdentifier(current.name) or variables.supplied.isSupplied(current.name)) return null;
+        const is_identifier = variables.jinja.isValidIdentifier(current.name);
+        if (!is_identifier or variables.supplied.isSupplied(current.name)) return null;
         const subject_path = try self.context.pathOf(subject.doc.uri);
         if (discover.isInstalledCollectionFile(subject_path)) return null;
         const set = (try self.context.workspaceOf(subject.doc.uri)) orelse return error.RenameNeedsWorkspace;
@@ -180,7 +184,11 @@ pub const Query = struct {
         for (set.files) |file| {
             for (file.facts.var_defs) |def| {
                 if (!std.mem.eql(u8, def.name, current.name)) continue;
-                if (discover.isInstalledCollectionFile(file.path)) has_installed_def = true else has_workspace_def = true;
+                if (discover.isInstalledCollectionFile(file.path)) {
+                    has_installed_def = true;
+                } else {
+                    has_workspace_def = true;
+                }
             }
         }
         if (has_installed_def and !has_workspace_def) return null;
@@ -208,10 +216,14 @@ pub const Query = struct {
             // per file. The sorted fieldOccurrences helper is NOT equivalent.
             for (set.files) |file| {
                 if (include_declaration) for (file.facts.field_defs) |def| {
-                    if (std.mem.eql(u8, def.name, name)) try out.append(try context.location(file.uri, def.start, def.end));
+                    if (std.mem.eql(u8, def.name, name)) {
+                        try out.append(try context.location(file.uri, def.start, def.end));
+                    }
                 };
                 for (file.facts.field_refs) |ref| {
-                    if (std.mem.eql(u8, ref.name, name)) try out.append(try context.location(file.uri, ref.start, ref.end));
+                    if (std.mem.eql(u8, ref.name, name)) {
+                        try out.append(try context.location(file.uri, ref.start, ref.end));
+                    }
                 }
             }
         }
@@ -254,8 +266,10 @@ pub const Query = struct {
         const entries = try presentation.bindingEntries(a, &self.cache, defs, set.files);
         // Only a Workspace shortens displayed paths.
         const root = if (set.scope == .workspace) set.root else null;
+        const label = if (group == .root) "Variable" else "Variable field";
+        const scope_note = if (group == .root) "the Workspace" else "the searched files";
         const text = if (entries.len == 0)
-            if (group == .root) try std.fmt.allocPrint(a, "**Variable** `{s}`\n\nNo definition found in the Workspace.", .{name}) else try std.fmt.allocPrint(a, "**Variable field** `{s}`\n\nNo definition found in the searched files.", .{name})
+            try std.fmt.allocPrint(a, "**{s}** `{s}`\n\nNo definition found in {s}.", .{ label, name, scope_note })
         else if (group == .root) try presentation.render(
             a,
             name,

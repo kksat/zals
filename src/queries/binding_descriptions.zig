@@ -78,7 +78,8 @@ pub const Cache = struct {
         if (binding.revision) |revision| if (revision.fingerprint == null) return .{ .line = revision.line };
         const file = try self.capture(binding.uri);
         if (binding.revision) |revision| {
-            if (!file.exists or !std.mem.eql(u8, &revision.fingerprint.?, &file.fingerprint)) return .{ .line = revision.line };
+            const same_fingerprint = std.mem.eql(u8, &revision.fingerprint.?, &file.fingerprint);
+            if (!file.exists or !same_fingerprint) return .{ .line = revision.line };
         }
         const line = std.mem.count(u8, file.text[0..@min(binding.start, file.text.len)], "\n") + 1;
         if (!file.parsed) {

@@ -84,7 +84,8 @@ pub const Cache = struct {
     }
 
     pub fn beginRequest(self: *Cache, entries: u64, documents: u64, session: u64) void {
-        if (entries != self.set_stamps.entries or documents != self.set_stamps.documents or session != self.set_stamps.session) {
+        const same_sets = entries == self.set_stamps.entries and documents == self.set_stamps.documents;
+        if (!same_sets or session != self.set_stamps.session) {
             self.resetSets();
             self.set_stamps = .{ .entries = entries, .documents = documents, .session = session };
         }
@@ -200,7 +201,8 @@ pub const Cache = struct {
 
     fn refresh(entry: *DocEntry, context: *Context, root: ?[]const u8, path: []const u8, uri: []const u8) !void {
         const doc = context.session.documents.get(uri) orelse return;
-        if (entry.doc_address == @intFromPtr(doc) and entry.version == doc.version and sameRoot(entry.root, root)) return;
+        const same_doc = entry.doc_address == @intFromPtr(doc) and entry.version == doc.version;
+        if (same_doc and sameRoot(entry.root, root)) return;
         _ = entry.arena.reset(.{ .retain_with_limit = 128 * 1024 });
         const a = entry.arena.allocator();
         entry.doc_address = @intFromPtr(doc);

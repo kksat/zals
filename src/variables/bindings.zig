@@ -26,7 +26,8 @@ pub fn collect(scratch: Allocator, forest: *const yaml.Forest, kind: definitions
     var loaded_roots = std.array_list.Managed(definitions.Definition).init(scratch);
     // Task/Handler locations refine general files without changing whether
     // a static vars load can admit a map-rooted document there (ADR-0045).
-    if (kind == .general or kind == .role_tasks or kind == .role_handlers) try definitions.collectLoaded(forest, &loaded_roots);
+    const loads_role_files = kind == .role_tasks or kind == .role_handlers;
+    if (kind == .general or loads_role_files) try definitions.collectLoaded(forest, &loaded_roots);
     return .{
         .roots = roots.items,
         .fields = try fieldsBelow(scratch, forest, roots.items),

@@ -26,7 +26,8 @@ pub fn scan(
     }
     const body = raw[1 .. raw.len - 1];
     const base = node.start + 1;
-    const needs_decode = if (raw[0] == '\'') std.mem.indexOf(u8, body, "''") != null else std.mem.indexOfScalar(u8, body, '\\') != null;
+    const escaped = if (raw[0] == '\'') std.mem.indexOf(u8, body, "''") else std.mem.indexOfScalar(u8, body, '\\');
+    const needs_decode = escaped != null;
     if (!needs_decode) return scanText(a, body, base, names, bare, out);
 
     var bytes = std.array_list.Managed(u8).init(a);
