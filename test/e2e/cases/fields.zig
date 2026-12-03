@@ -150,12 +150,18 @@ fn escapedKeyCases() [10]m.Case {
             .include_declaration = false,
             .expected = &.{m.span(tasks, "{{ escaped_item.<escaped_key> }}")},
         };
-        out[i * 5 + 1] = .{ .name = "field/escaped YAML key from " ++ origin.name ++ ": quote-free declaration", .method = .references, .from = origin.at, .include_declaration = true, .expected = &.{
-            m.span(tasks, "{{ escaped_item.<escaped_key> }}"),
-            m.span(vars,
-                \\  "<\u0065scaped_key>": escaped-value
-            ),
-        } };
+        out[i * 5 + 1] = .{
+            .name = "field/escaped YAML key from " ++ origin.name ++ ": quote-free declaration",
+            .method = .references,
+            .from = origin.at,
+            .include_declaration = true,
+            .expected = &.{
+                m.span(tasks, "{{ escaped_item.<escaped_key> }}"),
+                m.span(vars,
+                    \\  "<\u0065scaped_key>": escaped-value
+                ),
+            },
+        };
         out[i * 5 + 2] = .{
             .name = "field/escaped YAML key from " ++ origin.name ++ ": quote-free definition",
             .method = .definition,
@@ -223,7 +229,10 @@ fn reservedDataCases() [40]m.Case {
                 .method = .references,
                 .from = origin,
                 .include_declaration = true,
-                .expected = &.{ m.span(group.read.path, group.read.snippet), m.span(group.key.path, group.key.snippet) },
+                .expected = &.{
+                    m.span(group.read.path, group.read.snippet),
+                    m.span(group.key.path, group.key.snippet),
+                },
             };
             out[i + 2] = .{
                 .name = "field/reserved data under " ++ group.name ++ ": exactly one definition",
@@ -232,7 +241,7 @@ fn reservedDataCases() [40]m.Case {
                 .expected = &.{m.span(group.key.path, group.key.snippet)},
             };
             out[i + 3] = .{
-                .name = "field/reserved data under " ++ group.name ++ ": concrete implementation respects binding context",
+                .name = "field/reserved data under " ++ group.name ++ ": implementation respects binding context",
                 .method = .implementation,
                 .from = origin,
                 .expected = if (g == 3 and n == 1) &.{} else &.{m.span(group.key.path, group.key.snippet)},
@@ -275,9 +284,15 @@ pub const all = ordinaryCases() ++ schemaOnlyCases() ++ escapedKeyCases() ++ res
         .markdown_contains = &.{"No definition found"},
         .markdown_excludes = &.{"module-option-not-binding"},
     },
-    .{ .name = "field/module argument key: no reads", .method = .references, .from = m.cursor("negative/field-module-options.yml",
-        \\          <module_data_leaf>: module-option-not-binding
-    ), .include_declaration = false, .expected = &.{} },
+    .{
+        .name = "field/module argument key: no reads",
+        .method = .references,
+        .from = m.cursor("negative/field-module-options.yml",
+            \\          <module_data_leaf>: module-option-not-binding
+        ),
+        .include_declaration = false,
+        .expected = &.{},
+    },
     .{
         .name = "field/module argument key: no declarations",
         .method = .references,
@@ -453,7 +468,10 @@ pub const all = ordinaryCases() ++ schemaOnlyCases() ++ escapedKeyCases() ++ res
         .method = .references,
         .from = root,
         .include_declaration = true,
-        .expected = &.{ m.span(tasks, "/ {{ <unbound_field> }}"), m.span(defaults, "<unbound_field>: unrelated-root-value") },
+        .expected = &.{
+            m.span(tasks, "/ {{ <unbound_field> }}"),
+            m.span(defaults, "<unbound_field>: unrelated-root-value"),
+        },
     },
     .{
         .name = "field/root control: definition remains a root key",

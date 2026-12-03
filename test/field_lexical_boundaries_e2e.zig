@@ -235,11 +235,19 @@ const Session = struct {
             } },
         });
         const caps = lsp.field(initialized, "capabilities") orelse return error.MissingCapabilities;
-        for ([_][]const u8{ "referencesProvider", "definitionProvider", "implementationProvider", "hoverProvider" }) |name| {
+        const provider_caps = [_][]const u8{
+            "referencesProvider",
+            "definitionProvider",
+            "implementationProvider",
+            "hoverProvider",
+        };
+        for (provider_caps) |name| {
             const enabled = lsp.field(caps, name) orelse return error.MissingCapability;
             try std.testing.expect(enabled == .bool and enabled.bool);
         }
-        if (lsp.field(caps, "positionEncoding")) |encoding| try std.testing.expectEqualStrings("utf-16", encoding.string);
+        if (lsp.field(caps, "positionEncoding")) |encoding| {
+            try std.testing.expectEqualStrings("utf-16", encoding.string);
+        }
         try client.notify("initialized", .{});
         try client.waitForIndex();
         return .{
@@ -307,7 +315,11 @@ const Session = struct {
             try self.opened.put(origin.path, {});
         }
         const result = if (method == .references)
-            try self.client.request("textDocument/references", .{ .textDocument = .{ .uri = cursor.uri }, .position = cursor.position, .context = .{ .includeDeclaration = include } })
+            try self.client.request("textDocument/references", .{
+                .textDocument = .{ .uri = cursor.uri },
+                .position = cursor.position,
+                .context = .{ .includeDeclaration = include },
+            })
         else
             try self.client.request(
                 try std.fmt.allocPrint(a, "textDocument/{s}", .{@tagName(method)}),
@@ -330,7 +342,10 @@ const Session = struct {
                 "FAIL {s} (declarations={}): {s}: {s}\n",
                 .{ @tagName(method), include, origin.snippet, @errorName(err) },
             );
-            std.debug.print("expected: {s}\nactual: {s}\n", .{ try std.json.Stringify.valueAlloc(a, expected, .{}), try std.json.Stringify.valueAlloc(a, actual, .{}) });
+            std.debug.print("expected: {s}\nactual: {s}\n", .{
+                try std.json.Stringify.valueAlloc(a, expected, .{}),
+                try std.json.Stringify.valueAlloc(a, actual, .{}),
+            });
             self.failures += 1;
         };
         if (method == .hover and expected.len != 0) {
@@ -397,7 +412,9 @@ fn locationLessThan(_: void, left: anchor.Location, right: anchor.Location) bool
     const order = std.mem.order(u8, left.uri, right.uri);
     if (order != .eq) return order == .lt;
     if (left.range.start.line != right.range.start.line) return left.range.start.line < right.range.start.line;
-    if (left.range.start.character != right.range.start.character) return left.range.start.character < right.range.start.character;
+    const left_start = left.range.start.character;
+    const right_start = right.range.start.character;
+    if (left_start != right_start) return left_start < right_start;
     if (left.range.end.line != right.range.end.line) return left.range.end.line < right.range.end.line;
     return left.range.end.character < right.range.end.character;
 }

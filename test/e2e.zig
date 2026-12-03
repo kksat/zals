@@ -55,7 +55,13 @@ test "navigation contracts across a static Ansible Workspace" {
 
 fn assertCapabilities(result: Value) !void {
     const caps = lsp.field(result, "capabilities") orelse return error.MissingCapabilities;
-    for ([_][]const u8{ "definitionProvider", "implementationProvider", "referencesProvider", "hoverProvider" }) |name| {
+    const provider_caps = [_][]const u8{
+        "definitionProvider",
+        "implementationProvider",
+        "referencesProvider",
+        "hoverProvider",
+    };
+    for (provider_caps) |name| {
         const value = lsp.field(caps, name) orelse {
             std.debug.print("Missing navigation capability: {s}\n", .{name});
             return error.MissingCapability;
@@ -283,7 +289,12 @@ fn printLocation(resolver: anchor.Resolver, location: anchor.Location) void {
     const uri = location.uri;
     const fixture_prefix = std.fmt.allocPrint(resolver.allocator, "file://{s}/", .{resolver.fixture}) catch unreachable;
     const deps_prefix = std.fmt.allocPrint(resolver.allocator, "file://{s}/", .{resolver.deps}) catch unreachable;
-    const display = if (std.mem.startsWith(u8, uri, fixture_prefix)) uri[fixture_prefix.len..] else if (std.mem.startsWith(u8, uri, deps_prefix)) uri[deps_prefix.len..] else uri;
+    var display = uri;
+    if (std.mem.startsWith(u8, uri, fixture_prefix)) {
+        display = uri[fixture_prefix.len..];
+    } else if (std.mem.startsWith(u8, uri, deps_prefix)) {
+        display = uri[deps_prefix.len..];
+    }
     std.debug.print("    {s} {d}:{d}–{d}:{d}\n", .{
         display,                 location.range.start.line,    location.range.start.character,
         location.range.end.line, location.range.end.character,
