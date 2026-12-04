@@ -1,0 +1,50 @@
+# Helix configuration for Ansible Language Server (zals)
+#
+# Usage:
+# Copy these contents into ~/.config/helix/languages.toml (global)
+# or <workspace>/.helix/languages.toml (project-local).
+
+[language-server.zals]
+command = "zals"
+args = ["--stdio"]
+
+[language-server.zals.config.ansible]
+validation.enabled = true
+validation.lint.enabled = true
+validation.lint.path = "ansible-lint"
+completion.provideRedirectModules = true
+completion.provideModuleOptionAliases = true
+
+[[language]]
+name = "ansible"
+scope = "source.ansible"
+injection-regex = "ansible"
+file-types = [
+  "playbook.yml",
+  "playbook.yaml",
+  "site.yml",
+  "site.yaml",
+  "galaxy.yml",
+  "galaxy.yaml",
+  "requirements.yml",
+  "requirements.yaml",
+  "execution-environment.yml",
+  "execution-environment.yaml",
+  { glob = "*.ansible.yml" },
+  { glob = "*.ansible.yaml" },
+  { glob = "**/playbooks/**" },
+  { glob = "**/roles/**/tasks/**" },
+  { glob = "**/roles/**/handlers/**" },
+  { glob = "**/roles/**/defaults/**" },
+  { glob = "**/roles/**/vars/**" },
+  { glob = "**/roles/**/meta/*" },
+  { glob = "**/roles/**/templates/*.j2" },
+  { glob = "**/ansible_collections/**/meta/*" },
+  { glob = "**/host_vars/**" },
+  { glob = "**/group_vars/**" },
+  { glob = "**/molecule/*/molecule.yml" },
+]
+roots = ["ansible.cfg", ".git", "requirements.yml", "galaxy.yml"]
+language-servers = [ "zals" ]
+indent = { tab-width = 2, unit = "  " }
+comment-token = "#"

@@ -179,6 +179,8 @@ relative filesystem targets
 ([ADR-0040](docs/adr/0040-navigation-file-uris.md)).
 For Neovim, see the [filetype and LSP setup](docs/neovim.md), including
 `requirements.yml`, collection metadata, and Jinja templates.
+For Helix, see the [Helix configuration](editors/helix/README.md) for file
+associations and zals language-server setup.
 
 ## Design and requirements
 
