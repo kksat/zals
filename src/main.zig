@@ -2,7 +2,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const zals = @import("zals");
 
-const version = "0.3.1"; // x-release-please-version
+const version = "1.0.0"; // x-release-please-version
 
 const copyright_first_year = 2026;
 
