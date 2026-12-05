@@ -189,6 +189,11 @@ See the [architecture](docs/DESIGN.md) and
 [native Ansible AST and CEL diagnostics PRDs](docs/prd/README.md) record proposed
 feature requirements and acceptance criteria, not shipped functionality.
 
+### Editor Integrations
+
+* **PyCharm & IntelliJ IDEA**: See [`docs/editors/pycharm.md`](docs/editors/pycharm.md) or [`editors/pycharm`](editors/pycharm/) for the JetBrains plugin.
+
+
 ## Releasing
 
 Releases are driven by [release-please](https://github.com/googleapis/release-please)
