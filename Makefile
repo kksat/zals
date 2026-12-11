@@ -4,7 +4,7 @@ SUITE ?=
 FILE ?=
 FILTER ?=
 
-.PHONY: help check lint hooks build test e2e e2e-negative zig-test zig neovim-test run fmt clean parity yaml-parity smoke benchmark-operations performance-ci
+.PHONY: help check lint ast-grep hooks build test e2e e2e-negative zig-test zig neovim-test run fmt clean parity yaml-parity smoke benchmark-operations performance-ci
 
 help:
 	@echo 'make check                          lint + build + unit tests; run before committing'
@@ -16,6 +16,7 @@ help:
 	@echo 'make zig ARGS="build -l"            any zig command with the macOS workaround'
 	@echo 'make performance-ci ARGS="run --baseline-tree <path> --output <path>"  optimized CI comparison'
 	@echo 'make yaml-parity                   compare zals YAML parsing with frozen ansible-core'
+	@echo 'make ast-grep                     scan sources with ast-grep rules (sgconfig.yml)'
 	@echo 'make smoke | parity | fmt | hooks | run ARGS=--version'
 
 # Pre-commit gate; CI runs lint, test, e2e, and smoke as separate jobs.
@@ -40,7 +41,10 @@ $(PARITY_VENV): $(PARITY_REQUIREMENTS)
 yaml-parity: build $(PARITY_VENV)
 	$(PARITY_VENV)/bin/python test/parity/yaml_parity.py
 
-lint: yaml-parity
+ast-grep:
+	ast-grep scan
+
+lint: yaml-parity ast-grep
 	zig fmt --check src build.zig build.zig.zon test
 	python3 tools/lint/comments.py
 
