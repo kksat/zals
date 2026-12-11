@@ -1,0 +1,13 @@
+id: zig-no-debug-print-in-lsp
+language: Zig
+severity: error
+message: LSP server code must not print to the process standard streams; log through outgoing.logMessage (window/logMessage) instead
+note: |
+  The server speaks LSP over a hand-rolled stdio transport (ADR-0010). Any
+  stray write to the standard streams can corrupt message framing for
+  clients that merge stdout and stderr. Diagnostics belong in
+  window/logMessage via src/lsp/outgoing.zig.
+rule:
+  pattern: std.debug.print($$$)
+files:
+  - src/lsp/**
