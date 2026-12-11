@@ -6,7 +6,7 @@
     "test": "node --test runner.test.mjs"
   },
   "dependencies": {
-    "release-please": "17.3.0"
+    "release-please": "17.12.0"
   },
   "engines": {
     "node": ">=22"
