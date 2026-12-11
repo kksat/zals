@@ -27,7 +27,7 @@ jobs:
       - name: Install ast-grep
         run: |
           curl -fsSL https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-unknown-linux-gnu.zip -o /tmp/ast-grep.zip
-          unzip -j -o /tmp/ast-grep.zip ast-grep -d "$HOME/.local/bin"
+          sudo unzip -j -o /tmp/ast-grep.zip ast-grep -d /usr/local/bin
           ast-grep --version
       - name: Check formatting and YAML parity
         run: make lint
