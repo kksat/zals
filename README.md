@@ -189,6 +189,11 @@ See the [architecture](docs/DESIGN.md) and
 [native Ansible AST and CEL diagnostics PRDs](docs/prd/README.md) record proposed
 feature requirements and acceptance criteria, not shipped functionality.
 
+### Editor Integrations
+
+* **Sublime Text**: See [`docs/editors/sublime.md`](docs/editors/sublime.md) or [`editors/sublime`](editors/sublime/) for the `LSP-zals` package.
+
+
 ## Releasing
 
 Releases are driven by [release-please](https://github.com/googleapis/release-please)
