@@ -189,6 +189,11 @@ See the [architecture](docs/DESIGN.md) and
 [native Ansible AST and CEL diagnostics PRDs](docs/prd/README.md) record proposed
 feature requirements and acceptance criteria, not shipped functionality.
 
+### Editor Integrations
+
+* **Zed**: See [`docs/editors/zed.md`](docs/editors/zed.md) or [`editors/zed`](editors/zed/) for the Zed extension.
+
+
 ## Releasing
 
 Releases are driven by [release-please](https://github.com/googleapis/release-please)
