@@ -189,6 +189,11 @@ See the [architecture](docs/DESIGN.md) and
 [native Ansible AST and CEL diagnostics PRDs](docs/prd/README.md) record proposed
 feature requirements and acceptance criteria, not shipped functionality.
 
+### Editor Integrations
+
+* **Neovim**: See [`docs/editors/neovim.md`](docs/editors/neovim.md) or [`editors/nvim`](editors/nvim/) for Neovim configuration and runtime plugin.
+
+
 ## Releasing
 
 Releases are driven by [release-please](https://github.com/googleapis/release-please)
