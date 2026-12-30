@@ -175,6 +175,23 @@ test "bootstrap remains pending until readiness is consumed" {
     try std.testing.expect(!service.takeReadyEvent());
 }
 
+fn pathsKey(a: Allocator, paths: []const []const u8) ![]u8 {
+    var total: usize = 0;
+    for (paths) |p| {
+        var n = p.len;
+        var digits: usize = 1;
+        while (n >= 10) : (n /= 10) digits += 1;
+        total += digits + 2 + p.len;
+    }
+    const key = try a.alloc(u8, total);
+    var i: usize = 0;
+    for (paths) |p| {
+        const written = std.fmt.bufPrint(key[i..], "{d}:{s};", .{ p.len, p }) catch unreachable;
+        i += written.len;
+    }
+    return key;
+}
+
 /// Contextual module libraries. Each ordered collection-path list (shared by
 /// every file with the same effective paths) owns an immutable subprocess
 /// environment and its own in-memory docs. `ansible-doc` runs from `PATH` in
@@ -188,6 +205,7 @@ pub const ContextLibraries = struct {
     const ContextLibrary = struct {
         lib: DocsLibrary,
         env: std.process.Environ.Map,
+        builtins_copied: bool = false,
     };
 
     allocator: Allocator,
@@ -213,13 +231,11 @@ pub const ContextLibraries = struct {
 
     pub fn forPaths(self: *ContextLibraries, paths: []const []const u8) !*DocsLibrary {
         const a = self.allocator;
-        // JSON preserves ordering and component boundaries, unlike a bare hash
-        // or delimiter-concatenated cache key.
-        const key = try std.json.Stringify.valueAlloc(a, paths, .{});
+        const key = try pathsKey(a, paths);
         errdefer a.free(key);
         if (self.libraries.get(key)) |context| {
             a.free(key);
-            if (self.base) |base| context.lib.copyBuiltinsFrom(base);
+            self.copyBuiltinsOnce(context);
             return &context.lib;
         }
         const context = try a.create(ContextLibrary);
@@ -239,9 +255,16 @@ pub const ContextLibraries = struct {
         context.lib.execution = .{ .env_map = &context.env };
         context.lib.loadCatalog() catch {};
         context.lib.scanModulePaths(paths);
-        if (self.base) |base| context.lib.copyBuiltinsFrom(base);
+        self.copyBuiltinsOnce(context);
         try self.libraries.put(key, context);
         return &context.lib;
+    }
+
+    fn copyBuiltinsOnce(self: *ContextLibraries, context: *ContextLibrary) void {
+        if (context.builtins_copied) return;
+        const base = self.base orelse return;
+        context.lib.copyBuiltinsFrom(base);
+        context.builtins_copied = true;
     }
 };
 

@@ -52,7 +52,7 @@
     "src/services/ansible_config.zig": 11,
     "src/services/docs.zig": 52,
     "src/services/docs_cache.zig": 8,
-    "src/services/docs_service.zig": 42,
+    "src/services/docs_service.zig": 40,
     "src/services/lint.zig": 16,
     "src/services/markup.zig": 11,
     "src/services/module_index.zig": 10,
