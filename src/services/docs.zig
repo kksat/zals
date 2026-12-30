@@ -73,7 +73,7 @@ pub const DocsLibrary = struct {
     extra_arenas: std.ArrayList(std.heap.ArenaAllocator) = .empty,
     ready: bool = false,
     /// Guards all maps, arena allocation, readiness, and version. Never held
-    /// across a subprocess or disk I/O; cache encoding stays under the lock.
+    /// across a subprocess or disk I/O or cache serialization.
     mutex: @import("../sync.zig").Mutex = .{},
     /// Ansible version string used as part of the on-disk cache fingerprint.
     ansible_version: []const u8 = "",
@@ -373,36 +373,65 @@ pub const DocsLibrary = struct {
         var aw: std.Io.Writer.Allocating = .init(allocator);
         defer aw.deinit();
         self.mutex.lock();
-        defer self.mutex.unlock();
-        self.writeCacheJson(&aw.writer) catch return error.OutOfMemory;
+        var catalog_snap: std.ArrayList(CatalogEntry) = .empty;
+        defer catalog_snap.deinit(allocator);
+        var modules_snap: std.ArrayList(Module) = .empty;
+        defer modules_snap.deinit(allocator);
+        catalog_snap.ensureTotalCapacity(allocator, self.catalog.count()) catch {
+            self.mutex.unlock();
+            return error.OutOfMemory;
+        };
+        modules_snap.ensureTotalCapacity(allocator, self.modules.count()) catch {
+            self.mutex.unlock();
+            return error.OutOfMemory;
+        };
+        var cit = self.catalog.iterator();
+        while (cit.next()) |e| {
+            catalog_snap.appendAssumeCapacity(.{ .name = e.key_ptr.*, .description = e.value_ptr.description });
+        }
+        var mit = self.modules.iterator();
+        while (mit.next()) |e| modules_snap.appendAssumeCapacity(e.value_ptr.*);
+        const ansible_version = self.ansible_version;
+        const complete = self.cache_complete;
+        self.mutex.unlock();
+        writeCacheJson(
+            &aw.writer,
+            ansible_version,
+            complete,
+            catalog_snap.items,
+            modules_snap.items,
+        ) catch return error.OutOfMemory;
         return aw.toOwnedSlice();
     }
 
-    fn writeCacheJson(self: *DocsLibrary, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+    fn writeCacheJson(
+        writer: *std.Io.Writer,
+        ansible_version: []const u8,
+        complete: bool,
+        catalog: []const CatalogEntry,
+        modules: []const Module,
+    ) std.Io.Writer.Error!void {
         var jw: std.json.Stringify = .{ .writer = writer };
         try jw.beginObject();
         try jw.objectField("version");
         try jw.write(cache_format_version);
         try jw.objectField("ansible_version");
-        try jw.write(self.ansible_version);
+        try jw.write(ansible_version);
         try jw.objectField("complete");
-        try jw.write(self.cache_complete);
+        try jw.write(complete);
 
         try jw.objectField("catalog");
         try jw.beginObject();
-        var it = self.catalog.iterator();
-        while (it.next()) |e| {
-            try jw.objectField(e.key_ptr.*);
-            try jw.write(e.value_ptr.description);
+        for (catalog) |e| {
+            try jw.objectField(e.name);
+            try jw.write(e.description);
         }
         try jw.endObject();
 
         try jw.objectField("modules");
         try jw.beginObject();
-        var mit = self.modules.iterator();
-        while (mit.next()) |e| {
-            const m = e.value_ptr.*;
-            try jw.objectField(e.key_ptr.*);
+        for (modules) |m| {
+            try jw.objectField(m.name);
             try jw.beginObject();
             try jw.objectField("description");
             try jw.write(m.description);
