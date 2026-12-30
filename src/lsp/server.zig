@@ -6,6 +6,7 @@ const Value = std.json.Value;
 const json_util = @import("json_util.zig");
 const memory = @import("../memory.zig");
 const out = @import("outgoing.zig");
+const types = @import("types.zig");
 const Transport = @import("transport.zig").Transport;
 const DocumentStore = @import("../workspace/store.zig").DocumentStore;
 const PositionEncoding = @import("../workspace/document.zig").PositionEncoding;
@@ -170,6 +171,10 @@ pub const Server = struct {
 
     pub fn sendResult(self: *Server, a: Allocator, id: Value, result: Value) !void {
         try out.sendResult(self.writer, a, id, result);
+    }
+
+    pub fn sendResultLocations(self: *Server, id: Value, locs: []const types.Location) !void {
+        try out.sendResultLocations(self.writer, id, locs);
     }
 
     pub fn sendError(self: *Server, a: Allocator, id: Value, code: i64, message: []const u8) !void {

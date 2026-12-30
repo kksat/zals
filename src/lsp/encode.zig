@@ -85,6 +85,33 @@ pub fn locations(a: Allocator, locs: []const types.Location) !Value {
     return .{ .array = arr };
 }
 
+pub fn writeLocations(s: *std.json.Stringify, locs: []const types.Location) !void {
+    try s.beginArray();
+    for (locs) |loc| {
+        try s.beginObject();
+        try s.objectField("uri");
+        try s.write(loc.uri);
+        try s.objectField("range");
+        try s.beginObject();
+        try s.objectField("start");
+        try writePosition(s, loc.range.start);
+        try s.objectField("end");
+        try writePosition(s, loc.range.end);
+        try s.endObject();
+        try s.endObject();
+    }
+    try s.endArray();
+}
+
+fn writePosition(s: *std.json.Stringify, p: types.Position) !void {
+    try s.beginObject();
+    try s.objectField("line");
+    try s.write(p.line);
+    try s.objectField("character");
+    try s.write(p.character);
+    try s.endObject();
+}
+
 pub fn prepareRename(a: Allocator, item: ?types.PrepareRename) !Value {
     const p = item orelse return Value.null;
     var obj = json_util.obj(a);

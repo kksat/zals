@@ -44,8 +44,11 @@ pub fn handleRequest(self: *Server, a: Allocator, id: Value, method: []const u8,
         return self.sendResult(a, id, try navigation.result(&context, .definition, params));
     if (std.mem.eql(u8, method, "textDocument/implementation"))
         return self.sendResult(a, id, try navigation.result(&context, .implementation, params));
-    if (std.mem.eql(u8, method, "textDocument/references"))
-        return self.sendResult(a, id, try navigation.result(&context, .references, params));
+    if (std.mem.eql(u8, method, "textDocument/references")) {
+        const locs = try navigation.referencesLocations(&context, params);
+        if (locs) |items| return self.sendResultLocations(id, items);
+        return self.sendResult(a, id, Value.null);
+    }
     if (std.mem.eql(u8, method, "textDocument/prepareRename")) {
         if (self.index.isScanning()) return sendIndexScanning(self, a, id);
         const result = navigation.result(&context, .prepare_rename, params) catch |err|
