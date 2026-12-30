@@ -31,6 +31,74 @@ pub const Cursor = struct {
     requires_load: bool = false,
 };
 
+pub const OccurrenceIndex = struct {
+    defs: []Cursor,
+    refs: []Cursor,
+
+    pub fn lookup(self: *const OccurrenceIndex, offset: usize) ?Cursor {
+        if (findContaining(self.defs, offset)) |found| return found;
+        if (findContaining(self.refs, offset)) |found| return found;
+        return null;
+    }
+
+    pub fn deinit(self: *OccurrenceIndex, a: Allocator) void {
+        a.free(self.defs);
+        a.free(self.refs);
+        self.* = undefined;
+    }
+};
+
+pub fn buildOccurrenceIndex(a: Allocator, forest: *const dom.Forest, path: []const u8) !OccurrenceIndex {
+    var found = std.array_list.Managed(Definition).init(a);
+    defer found.deinit();
+    try definitions_mod.collect(a, forest, scope.fileKind(path, roles.enclosingRole(path)), &found);
+    var defs = std.array_list.Managed(Cursor).init(a);
+    errdefer defs.deinit();
+    for (found.items) |d| try defs.append(.{
+        .name = d.name,
+        .kind = .definition,
+        .start = d.start,
+        .end = d.end,
+    });
+    var scanned = std.array_list.Managed(jinja.Ident).init(a);
+    defer scanned.deinit();
+    for (forest.roots) |root| try collectRefs(a, root, forest.text, &scanned);
+    var refs = std.array_list.Managed(Cursor).init(a);
+    errdefer refs.deinit();
+    for (scanned.items) |r| try refs.append(.{
+        .name = r.name,
+        .kind = .reference,
+        .start = r.start,
+        .end = r.end,
+    });
+    const less = struct {
+        fn less(_: void, x: Cursor, y: Cursor) bool {
+            return x.start < y.start;
+        }
+    }.less;
+    std.mem.sort(Cursor, defs.items, {}, less);
+    std.mem.sort(Cursor, refs.items, {}, less);
+    return .{ .defs = try defs.toOwnedSlice(), .refs = try refs.toOwnedSlice() };
+}
+
+fn findContaining(items: []const Cursor, offset: usize) ?Cursor {
+    var lo: usize = 0;
+    var hi: usize = items.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        if (items[mid].start <= offset) lo = mid + 1 else hi = mid;
+    }
+    const prefix = lo;
+    lo = 0;
+    hi = prefix;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        if (items[mid].end >= offset) hi = mid else lo = mid + 1;
+    }
+    if (lo < prefix) return items[lo];
+    return null;
+}
+
 /// The variable occurrence under `offset` in an already-parsed `forest`.
 ///
 /// Names borrow `forest` or normalization storage owned by `a`; keep both
@@ -42,21 +110,9 @@ pub fn occurrenceInForest(
     path: []const u8,
     offset: usize,
 ) !?Cursor {
-    var defs = std.array_list.Managed(Definition).init(a);
-    try definitions_mod.collect(a, forest, scope.fileKind(path, roles.enclosingRole(path)), &defs);
-    for (defs.items) |d| {
-        if (d.start <= offset and offset <= d.end) {
-            return .{ .name = d.name, .kind = .definition, .start = d.start, .end = d.end };
-        }
-    }
-    var refs = std.array_list.Managed(jinja.Ident).init(a);
-    for (forest.roots) |root| try collectRefs(a, root, forest.text, &refs);
-    for (refs.items) |r| {
-        if (r.start <= offset and offset <= r.end) {
-            return .{ .name = r.name, .kind = .reference, .start = r.start, .end = r.end };
-        }
-    }
-    return null;
+    var index = try buildOccurrenceIndex(a, forest, path);
+    defer index.deinit(a);
+    return index.lookup(offset);
 }
 
 fn isBareExprKey(key: []const u8) bool {
