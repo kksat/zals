@@ -533,8 +533,8 @@ fn evalSingleTarget(
     if (per_rule_count.* >= limits.max_diagnostics_per_rule_per_document) return false;
 
     const resolved_span = resolveSpan(node_span, field_spans, entry.rule.meta.field).clamp(doc.source.len);
-    const field_lc = ast.span.lineColAt(doc.source, resolved_span.start);
-    const node_lc = ast.span.lineColAt(doc.source, @min(node_span.start, doc.source.len));
+    const field_lc = ast.span.lineColAtLineStarts(line_index.line_starts, resolved_span.start);
+    const node_lc = ast.span.lineColAtLineStarts(line_index.line_starts, @min(node_span.start, doc.source.len));
 
     const loc_cel = try (env.LocationValue{
         .path = doc.display_path,
