@@ -38,8 +38,10 @@ pub fn bindingEntries(
     files: []const view.File,
 ) ![]const Entry {
     const candidates = try a.alloc(Candidate, defs.len);
+    var by_path = std.StringHashMap(*const view.File).init(a);
+    for (files) |*f| try by_path.put(f.path, f);
     for (defs, 0..) |def, i| {
-        const file = view.find(files, def.path) orelse unreachable;
+        const file = by_path.get(def.path) orelse unreachable;
         candidates[i] = .{
             .uri = def.uri,
             .start = def.start,

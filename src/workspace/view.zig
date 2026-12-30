@@ -80,6 +80,12 @@ pub fn find(files: []const File, path: []const u8) ?*const File {
     return null;
 }
 
+fn filesByPath(a: Allocator, files: []const File) !std.StringHashMap(*const File) {
+    var map = std.StringHashMap(*const File).init(a);
+    for (files) |*f| try map.put(f.path, f);
+    return map;
+}
+
 /// Every definition and reference of `name` in `files`, ordered by URI then
 /// offset.
 pub fn occurrences(a: Allocator, files: []const File, name: []const u8) ![]Occurrence {
@@ -182,9 +188,10 @@ pub fn calleeFiles(a: Allocator, files: []const File, dir: []const u8) !?Reachab
     }
     if (base.items.len == 0) return null;
     const conventional = try a.dupe([]const u8, base.items);
+    const by_path = try filesByPath(a, files);
     var loads = std.array_list.Managed(variables.scope.VarFileLoad).init(a);
     for (conventional) |path| {
-        const f = find(files, path) orelse continue;
+        const f = by_path.get(path) orelse continue;
         for (f.facts.var_loads) |load| {
             try loads.append(load);
             try appendUnique(&base, load.path);
@@ -293,8 +300,9 @@ pub fn reachableFiles(
     try appendUnique(&set, path);
 
     const base_len = set.items.len;
+    const by_path = try filesByPath(a, files);
     for (set.items[0..base_len]) |p| {
-        const f = find(files, p) orelse continue;
+        const f = by_path.get(p) orelse continue;
         for (f.facts.var_loads) |load| {
             try loads.append(load);
             try appendUnique(&set, load.path);
