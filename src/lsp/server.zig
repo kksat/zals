@@ -141,8 +141,6 @@ pub const Server = struct {
         const id = json_util.field(msg, "id");
         const params = json_util.field(msg, "params") orelse Value.null;
 
-        try self.drainBackground(a);
-
         if (id) |req_id| {
             handlers.handleRequest(self, a, req_id, method, params) catch |err| {
                 try self.sendError(a, req_id, -32603, @errorName(err));
