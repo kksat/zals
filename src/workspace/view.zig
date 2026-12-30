@@ -86,6 +86,40 @@ fn filesByPath(a: Allocator, files: []const File) !std.StringHashMap(*const File
     return map;
 }
 
+pub fn occurrencesFilter(
+    a: Allocator,
+    files: []const File,
+    name: []const u8,
+    kind: variables.OccurrenceKind,
+) ![]Occurrence {
+    var out = std.array_list.Managed(Occurrence).init(a);
+    for (files) |f| {
+        switch (kind) {
+            .definition => for (f.facts.var_defs) |d| {
+                if (std.mem.eql(u8, d.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = d.start,
+                    .end = d.end,
+                    .kind = .definition,
+                    .site = d.site,
+                });
+            },
+            .reference => for (f.facts.var_refs) |r| {
+                if (std.mem.eql(u8, r.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = r.start,
+                    .end = r.end,
+                    .kind = .reference,
+                });
+            },
+        }
+    }
+    std.mem.sort(Occurrence, out.items, {}, lessPosition);
+    return out.toOwnedSlice();
+}
+
 /// Every definition and reference of `name` in `files`, ordered by URI then
 /// offset.
 pub fn occurrences(a: Allocator, files: []const File, name: []const u8) ![]Occurrence {
@@ -109,6 +143,41 @@ pub fn occurrences(a: Allocator, files: []const File, name: []const u8) ![]Occur
                 .end = r.end,
                 .kind = .reference,
             });
+        }
+    }
+    std.mem.sort(Occurrence, out.items, {}, lessPosition);
+    return out.toOwnedSlice();
+}
+
+pub fn fieldOccurrencesFilter(
+    a: Allocator,
+    files: []const File,
+    name: []const u8,
+    kind: variables.OccurrenceKind,
+) ![]Occurrence {
+    var out = std.array_list.Managed(Occurrence).init(a);
+    for (files) |f| {
+        switch (kind) {
+            .definition => for (f.facts.field_defs) |def| {
+                if (std.mem.eql(u8, def.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = def.start,
+                    .end = def.end,
+                    .kind = .definition,
+                    .site = def.site,
+                    .field_path = def.path,
+                });
+            },
+            .reference => for (f.facts.field_refs) |ref| {
+                if (std.mem.eql(u8, ref.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = ref.start,
+                    .end = ref.end,
+                    .kind = .reference,
+                });
+            },
         }
     }
     std.mem.sort(Occurrence, out.items, {}, lessPosition);
@@ -145,11 +214,10 @@ pub fn fieldOccurrences(a: Allocator, files: []const File, name: []const u8) ![]
 }
 
 pub fn fieldDefinitions(a: Allocator, files: []const File, name: []const u8, reachable: Reachability) ![]Occurrence {
-    const all = try fieldOccurrences(a, files, name);
+    const all = try fieldOccurrencesFilter(a, files, name, .definition);
     var near = std.array_list.Managed(Occurrence).init(a);
     var far = std.array_list.Managed(Occurrence).init(a);
     for (all) |occurrence| {
-        if (occurrence.kind != .definition) continue;
         var copy = occurrence;
         if (contains(reachable.paths, occurrence.path)) {
             copy.reachable = true;
@@ -314,11 +382,10 @@ pub fn reachableFiles(
 /// Definitions of `name`: the reachable ones ranked by precedence (ADR-0024),
 /// then every other definition in `files` by position.
 pub fn definitions(a: Allocator, files: []const File, name: []const u8, reachable: Reachability) ![]Occurrence {
-    const all = try occurrences(a, files, name);
+    const all = try occurrencesFilter(a, files, name, .definition);
     var near = std.array_list.Managed(Occurrence).init(a);
     var far = std.array_list.Managed(Occurrence).init(a);
     for (all) |o| {
-        if (o.kind != .definition) continue;
         var copy = o;
         if (contains(reachable.paths, o.path)) {
             copy.reachable = true;
