@@ -114,9 +114,10 @@ pub const Server = struct {
     }
 
     pub fn run(self: *Server) !void {
+        var arena = std.heap.ArenaAllocator.init(self.allocator);
+        defer arena.deinit();
         while (self.running) {
-            var arena = std.heap.ArenaAllocator.init(self.allocator);
-            defer arena.deinit();
+            _ = arena.reset(.{ .retain_with_limit = 1 << 20 });
             const a = arena.allocator();
             try self.drainBackground(a);
             // While bootstrap/scanning is active, wake periodically to apply
