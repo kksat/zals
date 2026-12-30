@@ -283,14 +283,16 @@ pub const WorkspaceIndex = struct {
     pub fn drain(self: *WorkspaceIndex) void {
         if (self.query_discovery_prepared) return;
         self.mutex.lock();
-        const items = self.pending.toOwnedSlice(self.gpa) catch {
+        if (self.pending.items.len == 0) {
             self.mutex.unlock();
             return;
-        };
+        }
+        var batch = self.pending;
+        self.pending = .empty;
         self.mutex.unlock();
-        defer self.gpa.free(items);
+        defer batch.deinit(self.gpa);
 
-        for (items) |p| {
+        for (batch.items) |p| {
             const current = self.generations.get(p.root);
             const fresh = current != null and current.? == p.generation;
             if (p.done) {
