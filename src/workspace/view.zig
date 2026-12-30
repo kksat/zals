@@ -84,57 +84,16 @@ pub fn find(files: []const File, path: []const u8) ?*const File {
 /// offset.
 pub fn occurrences(a: Allocator, files: []const File, name: []const u8) ![]Occurrence {
     var out = std.array_list.Managed(Occurrence).init(a);
-    for (files) |f| {
-        for (f.facts.var_defs) |d| {
-            if (std.mem.eql(u8, d.name, name)) try out.append(.{
-                .uri = f.uri,
-                .path = f.path,
-                .start = d.start,
-                .end = d.end,
-                .kind = .definition,
-                .site = d.site,
-            });
-        }
-        for (f.facts.var_refs) |r| {
-            if (std.mem.eql(u8, r.name, name)) try out.append(.{
-                .uri = f.uri,
-                .path = f.path,
-                .start = r.start,
-                .end = r.end,
-                .kind = .reference,
-            });
-        }
-    }
-    std.mem.sort(Occurrence, out.items, {}, lessPosition);
+    for (files) |f| try appendMerged(&out, f, name, f.facts.var_defs, f.facts.var_refs);
+    sortOccurrences(out.items);
     return out.toOwnedSlice();
 }
 
 /// Field names are grouped independently of root variables and receivers.
 pub fn fieldOccurrences(a: Allocator, files: []const File, name: []const u8) ![]Occurrence {
     var out = std.array_list.Managed(Occurrence).init(a);
-    for (files) |f| {
-        for (f.facts.field_defs) |def| {
-            if (std.mem.eql(u8, def.name, name)) try out.append(.{
-                .uri = f.uri,
-                .path = f.path,
-                .start = def.start,
-                .end = def.end,
-                .kind = .definition,
-                .site = def.site,
-                .field_path = def.path,
-            });
-        }
-        for (f.facts.field_refs) |ref| {
-            if (std.mem.eql(u8, ref.name, name)) try out.append(.{
-                .uri = f.uri,
-                .path = f.path,
-                .start = ref.start,
-                .end = ref.end,
-                .kind = .reference,
-            });
-        }
-    }
-    std.mem.sort(Occurrence, out.items, {}, lessPosition);
+    for (files) |f| try appendMerged(&out, f, name, f.facts.field_defs, f.facts.field_refs);
+    sortOccurrences(out.items);
     return out.toOwnedSlice();
 }
 
@@ -327,6 +286,55 @@ pub fn definitions(a: Allocator, files: []const File, name: []const u8, reachabl
     std.mem.sort(Occurrence, near.items, {}, lessRank);
     try near.appendSlice(far.items);
     return near.toOwnedSlice();
+}
+
+fn appendMerged(
+    out: *std.array_list.Managed(Occurrence),
+    f: File,
+    name: []const u8,
+    defs: anytype,
+    refs: []const facts_mod.Span,
+) !void {
+    var di: usize = 0;
+    var ri: usize = 0;
+    while (true) {
+        while (di < defs.len and !std.mem.eql(u8, defs[di].name, name)) di += 1;
+        while (ri < refs.len and !std.mem.eql(u8, refs[ri].name, name)) ri += 1;
+        if (di >= defs.len and ri >= refs.len) break;
+        const take_def = di < defs.len and (ri >= refs.len or defs[di].start <= refs[ri].start);
+        if (take_def) {
+            const d = defs[di];
+            try out.append(.{
+                .uri = f.uri,
+                .path = f.path,
+                .start = d.start,
+                .end = d.end,
+                .kind = .definition,
+                .site = d.site,
+                .field_path = if (@hasField(@TypeOf(d), "path")) d.path else &.{},
+            });
+            di += 1;
+        } else {
+            const r = refs[ri];
+            try out.append(.{
+                .uri = f.uri,
+                .path = f.path,
+                .start = r.start,
+                .end = r.end,
+                .kind = .reference,
+            });
+            ri += 1;
+        }
+    }
+}
+
+fn sortOccurrences(items: []Occurrence) void {
+    for (items[1..], 1..) |item, i| {
+        if (lessPosition({}, item, items[i - 1])) {
+            std.mem.sort(Occurrence, items, {}, lessPosition);
+            return;
+        }
+    }
 }
 
 fn lessPosition(_: void, x: Occurrence, y: Occurrence) bool {
