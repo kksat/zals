@@ -16,17 +16,19 @@ const Node = yaml.Node;
 pub fn collect(a: Allocator, doc: *const Document, lookup: cursor.Docs) ![]types.AbsoluteToken {
     var opened = cursor.Doc.open(a, doc.bytes()) catch return &.{};
     defer opened.deinit();
+    return collectOpened(a, doc, &opened, lookup);
+}
 
+pub fn collectOpened(
+    a: Allocator,
+    doc: *const Document,
+    opened: *cursor.Doc,
+    lookup: cursor.Docs,
+) ![]types.AbsoluteToken {
     var tokens = std.array_list.Managed(types.AbsoluteToken).init(a);
     for (opened.forest.roots) |root| {
-        try walk(&opened, doc, root, &tokens, lookup);
+        try walk(opened, doc, root, &tokens, lookup);
     }
-    std.mem.sort(types.AbsoluteToken, tokens.items, {}, struct {
-        fn less(_: void, x: types.AbsoluteToken, y: types.AbsoluteToken) bool {
-            if (x.line != y.line) return x.line < y.line;
-            return x.start < y.start;
-        }
-    }.less);
     return tokens.toOwnedSlice();
 }
 
@@ -81,6 +83,31 @@ fn emit(
         .length = length,
         .kind = @backingInt(kind),
     });
+}
+
+test "tokens are emitted in document order" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const src =
+        \\- hosts: all
+        \\  vars:
+        \\    zeta: 1
+        \\    alpha: 2
+        \\  tasks:
+        \\    - name: t
+        \\      when: zeta
+        \\      debug:
+        \\        msg: "{{ alpha }}"
+        \\
+    ;
+    var doc = try Document.init(testing.allocator, "file:///play.yml", "ansible", 1, src, .utf8);
+    defer doc.deinit();
+    const tokens = try collect(arena.allocator(), &doc, cursor.emptyDocs());
+    try testing.expect(tokens.len > 0);
+    for (tokens[1..], tokens[0 .. tokens.len - 1]) |cur, prev| {
+        try testing.expect(cur.line > prev.line or
+            (cur.line == prev.line and cur.start >= prev.start));
+    }
 }
 
 const testing = std.testing;
