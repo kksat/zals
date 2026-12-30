@@ -63,6 +63,7 @@ pub const DocsLibrary = struct {
     execution: exec.Options = .{},
     /// Short-name / FQCN → catalog description. Keys and values owned by `arena`.
     catalog: std.StringHashMap(CatalogEntry),
+    suffix_index: std.StringHashMap(std.ArrayListUnmanaged([]const u8)),
     modules: std.StringHashMap(Module),
     /// All module FQCNs discovered on disk (builtin + collections + redirects).
     /// Used for completion; keys are owned by `arena`.
@@ -84,6 +85,7 @@ pub const DocsLibrary = struct {
             .runner = runner,
             .ansible_doc = ansible_doc,
             .catalog = std.StringHashMap(CatalogEntry).init(allocator),
+            .suffix_index = std.StringHashMap(std.ArrayListUnmanaged([]const u8)).init(allocator),
             .modules = std.StringHashMap(Module).init(allocator),
             .module_fqcns = std.StringHashMap(void).init(allocator),
             .attempted = std.StringHashMap(void).init(allocator),
@@ -93,6 +95,7 @@ pub const DocsLibrary = struct {
 
     pub fn deinit(self: *DocsLibrary) void {
         self.catalog.deinit();
+        self.suffix_index.deinit();
         self.modules.deinit();
         self.module_fqcns.deinit();
         self.attempted.deinit();
@@ -120,6 +123,21 @@ pub const DocsLibrary = struct {
             if (self.modules.contains(e.key_ptr.*)) continue;
             self.modules.put(e.key_ptr.*, e.value_ptr.*) catch {};
         }
+    }
+
+    fn putCatalogAssumeCapacity(self: *DocsLibrary, entry: CatalogEntry) void {
+        self.catalog.putAssumeCapacity(entry.name, entry);
+        const dot = std.mem.lastIndexOfScalar(u8, entry.name, '.') orelse return;
+        const seg = entry.name[dot + 1 ..];
+        const a = self.arena.allocator();
+        if (self.suffix_index.getPtr(seg)) |list| {
+            list.append(a, entry.name) catch {};
+            return;
+        }
+        const owned = a.dupe(u8, seg) catch return;
+        self.suffix_index.put(owned, .empty) catch return;
+        const list = self.suffix_index.getPtr(owned).?;
+        list.append(a, entry.name) catch {};
     }
 
     /// Scan installed collections and redirect routes for module FQCNs.
@@ -199,7 +217,7 @@ pub const DocsLibrary = struct {
         try self.catalog.ensureUnusedCapacity(add_count);
         try self.extra_arenas.ensureUnusedCapacity(self.allocator, 1);
         self.adoptArenaAssumeCapacity(&stage);
-        for (entries.items) |entry| self.catalog.putAssumeCapacity(entry.name, entry);
+        for (entries.items) |entry| self.putCatalogAssumeCapacity(entry);
         self.ready = true;
     }
 
@@ -252,12 +270,8 @@ pub const DocsLibrary = struct {
         {
             self.mutex.lock();
             defer self.mutex.unlock();
-            var it = self.catalog.iterator();
-            while (it.next()) |e| {
-                const key = e.key_ptr.*;
-                if (std.mem.endsWith(u8, key, name) and key.len > name.len and key[key.len - name.len - 1] == '.') {
-                    candidates.append(key) catch return null;
-                }
+            if (self.suffix_index.get(name)) |list| {
+                for (list.items) |key| candidates.append(key) catch return null;
             }
         }
         for (candidates.items) |key| {
@@ -449,7 +463,7 @@ pub const DocsLibrary = struct {
 
         if (cache.ansible_version) |ver| self.ansible_version = ver;
         self.cache_complete = cache.complete;
-        for (cache.catalog.items) |entry| self.catalog.putAssumeCapacity(entry.name, entry);
+        for (cache.catalog.items) |entry| self.putCatalogAssumeCapacity(entry);
         for (cache.modules.items) |m| self.modules.putAssumeCapacity(m.name, m);
 
         self.ready = true;
@@ -644,4 +658,36 @@ test "restoreCache rejects duplicate keys and stays atomic on OOM" {
             try std.testing.expectEqualStrings("", oom_lib.ansible_version);
         }
     }
+}
+
+test "findModuleInContext resolves short names via the suffix index" {
+    const Fake = struct {
+        fn run(ptr: *anyopaque, a: Allocator, argv: []const []const u8) anyerror!exec.Result {
+            return runWithOptions(ptr, a, argv, .{});
+        }
+        fn runWithOptions(ptr: *anyopaque, a: Allocator, _: []const []const u8, _: exec.Options) anyerror!exec.Result {
+            _ = ptr;
+            return .{
+                .stdout = try a.dupe(u8, ""),
+                .stderr = try a.dupe(u8, ""),
+                .term = .{ .exited = 1 },
+            };
+        }
+        const vtable = exec.Runner.VTable{ .run = run, .run_with_options = runWithOptions };
+    };
+    var fake = Fake{};
+    var lib = DocsLibrary.init(std.testing.allocator, .{ .ptr = &fake, .vtable = &Fake.vtable }, "ansible-doc");
+    defer lib.deinit();
+    const cache =
+        \\{"version": 3, "complete": true,
+        \\ "catalog": {"ns.web.probe": "ns desc", "acme.web.probe": "acme desc", "other.thing": "d"},
+        \\ "modules": {"ns.web.probe": {"description": "ns module", "filename": "/x/ns.py", "options": {}},
+        \\             "acme.web.probe": {"description": "acme module", "filename": "/x/acme.py", "options": {}}}}
+    ;
+    try std.testing.expect(try lib.restoreCache(std.testing.allocator, cache));
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const m = lib.findModuleInContext(arena.allocator(), "probe", &.{}) orelse return error.TestExpectedEqual;
+    try std.testing.expectEqualStrings("ns module", m.description);
+    try std.testing.expect(lib.findModuleInContext(arena.allocator(), "thing", &.{}) == null);
 }
