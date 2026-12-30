@@ -25,6 +25,7 @@ pub const Entry = struct {
     path: []const u8,
     /// Workspace root the file belongs to.
     root: []const u8,
+    uri: []const u8,
     mtime: std.Io.Timestamp,
     facts: Facts,
 
@@ -56,6 +57,7 @@ pub const Entry = struct {
         const a = self.arena.allocator();
         self.path = try a.dupe(u8, path);
         self.root = try a.dupe(u8, root);
+        self.uri = try paths.pathToUri(a, self.path);
         self.mtime = mtime;
         // Source candidates contribute path-only symbols, so never read their
         // Python/PowerShell bodies. YAML text and parser storage are temporary,
