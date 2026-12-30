@@ -9,7 +9,6 @@ const plays = @import("../yaml/plays.zig");
 const Allocator = std.mem.Allocator;
 const yaml = @import("../yaml/root.zig");
 const Node = yaml.Node;
-const resolve = @import("../roles/resolve.zig");
 const paths = @import("../paths.zig");
 
 pub const Kind = enum { task_file, vars_file };
@@ -25,9 +24,15 @@ pub const FileRef = struct {
 };
 
 /// Every file reference in `forest`, resolved from `path` within `root`.
-pub fn collect(a: Allocator, forest: *const yaml.Forest, path: []const u8, root: ?[]const u8) ![]FileRef {
+pub fn collect(
+    a: Allocator,
+    forest: *const yaml.Forest,
+    path: []const u8,
+    root: ?[]const u8,
+    role: ?[]const u8,
+) ![]FileRef {
     var out = std.array_list.Managed(FileRef).init(a);
-    var ctx = Ctx{ .a = a, .text = forest.text, .path = path, .root = root, .out = &out };
+    var ctx = Ctx{ .a = a, .text = forest.text, .path = path, .root = root, .role = role, .out = &out };
     for (forest.roots) |r| try ctx.walk(r);
     return out.toOwnedSlice();
 }
@@ -36,12 +41,19 @@ pub fn collect(a: Allocator, forest: *const yaml.Forest, path: []const u8, root:
 /// directory, then the enclosing role's `tasks/` (task files) or `vars/`
 /// (vars files), then the Workspace root. The first that exists wins; when
 /// none exists, the first candidate is returned.
-pub fn resolveTarget(a: Allocator, kind: Kind, raw: []const u8, path: []const u8, root: ?[]const u8) ![]const u8 {
+pub fn resolveTarget(
+    a: Allocator,
+    kind: Kind,
+    raw: []const u8,
+    path: []const u8,
+    root: ?[]const u8,
+    role: ?[]const u8,
+) ![]const u8 {
     if (std.fs.path.isAbsolute(raw)) return a.dupe(u8, raw);
     const dir = std.fs.path.dirname(path) orelse ".";
     const first = try std.fs.path.resolve(a, &.{ dir, raw });
     if (paths.isFile(first)) return first;
-    if (resolve.enclosingRole(path)) |role_dir| {
+    if (role) |role_dir| {
         const sub = if (kind == .task_file) "tasks" else "vars";
         const in_role = try std.fs.path.resolve(a, &.{ role_dir, sub, raw });
         if (paths.isFile(in_role)) return in_role;
@@ -58,6 +70,7 @@ const Ctx = struct {
     text: []const u8,
     path: []const u8,
     root: ?[]const u8,
+    role: ?[]const u8,
     out: *std.array_list.Managed(FileRef),
 
     fn walk(self: *Ctx, node: *const Node) !void {
@@ -112,7 +125,7 @@ const Ctx = struct {
         try self.out.append(.{
             .kind = kind,
             .raw = try self.a.dupe(u8, value),
-            .target = try resolveTarget(self.a, kind, value, self.path, self.root),
+            .target = try resolveTarget(self.a, kind, value, self.path, self.root, self.role),
             .start = node.start + off,
             .end = node.start + off + value.len,
         });
@@ -144,7 +157,7 @@ test "collects task and vars file references" {
     ;
     var forest = try yaml.parse(a, text);
     defer forest.deinit();
-    const refs = try collect(a, &forest, "/nowhere-zals/site.yml", null);
+    const refs = try collect(a, &forest, "/nowhere-zals/site.yml", null, null);
     try testing.expectEqual(@as(usize, 5), refs.len);
     try testing.expectEqual(Kind.vars_file, refs[0].kind);
     try testing.expectEqualStrings("/nowhere-zals/vars/prod.yml", refs[0].target);
@@ -167,6 +180,7 @@ test "a role task file resolves into the role's tasks directory" {
     const a = arena.allocator();
     const root = try tmp.dir.realPathFileAlloc(std.testing.io, ".", a);
     const handlers = try std.fs.path.join(a, &.{ root, "roles", "web", "handlers", "main.yml" });
-    const target = try resolveTarget(a, .task_file, "install.yml", handlers, root);
+    const role_dir = try std.fs.path.join(a, &.{ root, "roles", "web" });
+    const target = try resolveTarget(a, .task_file, "install.yml", handlers, root, role_dir);
     try testing.expectEqualStrings(try std.fs.path.join(a, &.{ root, "roles", "web", "tasks", "install.yml" }), target);
 }

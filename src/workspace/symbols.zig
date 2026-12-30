@@ -9,7 +9,6 @@ const yaml = @import("../yaml/root.zig");
 const Node = yaml.Node;
 const plays = yaml.plays;
 const scope = @import("../variables/scope.zig");
-const roles = @import("../roles/resolve.zig");
 
 pub const Kind = enum { play, task, handler };
 
@@ -29,10 +28,10 @@ pub const Result = struct {
     symbols: []const Symbol = &.{},
 };
 
-pub fn collect(a: Allocator, forest: *const yaml.Forest, path: []const u8) !Result {
+pub fn collect(a: Allocator, forest: *const yaml.Forest, path: []const u8, role: ?[]const u8) !Result {
     var out = std.array_list.Managed(Symbol).init(a);
     var shape: Shape = .other;
-    const file = scope.fileKind(path, roles.enclosingRole(path)).structure();
+    const file = scope.fileKind(path, role).structure();
     for (forest.roots) |root| {
         if (!root.isSeq()) continue;
         if (plays.shape(root) == .playbook) {
@@ -124,7 +123,7 @@ test "playbook symbols carry their play" {
     ;
     var forest = try yaml.parse(a, text);
     defer forest.deinit();
-    const r = try collect(a, &forest, "/w/site.yml");
+    const r = try collect(a, &forest, "/w/site.yml", null);
     try testing.expectEqual(Shape.playbook, r.shape);
     try testing.expectEqual(@as(usize, 4), r.symbols.len);
     try testing.expectEqual(Kind.play, r.symbols[0].kind);
@@ -140,7 +139,7 @@ test "task files in handlers/ hold handlers" {
     const a = arena.allocator();
     var forest = try yaml.parse(a, "- name: Restart nginx\n  service: name=nginx state=restarted\n");
     defer forest.deinit();
-    const r = try collect(a, &forest, "/w/roles/nginx/handlers/main.yml");
+    const r = try collect(a, &forest, "/w/roles/nginx/handlers/main.yml", "/w/roles/nginx");
     try testing.expectEqual(Shape.task_file, r.shape);
     try testing.expectEqual(Kind.handler, r.symbols[0].kind);
 }
@@ -151,13 +150,14 @@ test "Handler files use Role-relative paths, not a Workspace ancestor" {
     const a = arena.allocator();
     var forest = try yaml.parse(a, "- name: Restart web\n  debug: msg=hi\n");
     defer forest.deinit();
-    for ([_]struct { path: []const u8, kind: Kind }{
-        .{ .path = "/w/roles/r/handlers/sub/more.yml", .kind = .handler },
-        .{ .path = "/x/handlers/project/site.yml", .kind = .task },
-        .{ .path = "/x/handlers/project/roles/r/tasks/main.yml", .kind = .task },
-        .{ .path = "/w/roles/r/tasks/handlers/more.yml", .kind = .task },
-    }) |case| {
-        const result = try collect(a, &forest, case.path);
+    const cases = [_]struct { path: []const u8, role: ?[]const u8, kind: Kind }{
+        .{ .path = "/w/roles/r/handlers/sub/more.yml", .role = "/w/roles/r", .kind = .handler },
+        .{ .path = "/x/handlers/project/site.yml", .role = null, .kind = .task },
+        .{ .path = "/x/handlers/project/roles/r/tasks/main.yml", .role = "/x/handlers/project/roles/r", .kind = .task },
+        .{ .path = "/w/roles/r/tasks/handlers/more.yml", .role = "/w/roles/r", .kind = .task },
+    };
+    for (cases) |case| {
+        const result = try collect(a, &forest, case.path, case.role);
         try testing.expectEqual(case.kind, result.symbols[0].kind);
     }
 }
@@ -174,7 +174,10 @@ test "standalone Role Handler files use the metadata-supported Role root" {
     const path = try std.fs.path.join(a, &.{ root, "handlers/sub/more.yml" });
     var forest = try yaml.parse(a, "- name: Restart web\n  debug: msg=hi\n");
     defer forest.deinit();
-    const result = try collect(a, &forest, path);
+    const roles = @import("../roles/resolve.zig");
+    const role = roles.enclosingRole(path);
+    try testing.expectEqualStrings(root, role.?);
+    const result = try collect(a, &forest, path, role);
     try testing.expectEqual(Kind.handler, result.symbols[0].kind);
 }
 
