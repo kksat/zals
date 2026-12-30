@@ -249,10 +249,10 @@ pub fn calleeFiles(a: Allocator, files: []const File, dir: []const u8) !?Reachab
     }
     if (base.items.len == 0) return null;
     const conventional = try a.dupe([]const u8, base.items);
-    const by_path = try filesByPath(a, files);
+    const by_path: ?std.StringHashMap(*const File) = if (conventional.len >= 8) try filesByPath(a, files) else null;
     var loads = std.array_list.Managed(variables.scope.VarFileLoad).init(a);
     for (conventional) |path| {
-        const f = by_path.get(path) orelse continue;
+        const f = if (by_path) |map| map.get(path) orelse continue else find(files, path) orelse continue;
         for (f.facts.var_loads) |load| {
             try loads.append(load);
             try appendUnique(&base, load.path);
@@ -365,9 +365,9 @@ pub fn reachableFiles(
     try appendUnique(&set, path);
 
     const base_len = set.items.len;
-    const by_path = try filesByPath(a, files);
+    const by_path: ?std.StringHashMap(*const File) = if (base_len >= 8) try filesByPath(a, files) else null;
     for (set.items[0..base_len]) |p| {
-        const f = by_path.get(p) orelse continue;
+        const f = if (by_path) |map| map.get(p) orelse continue else find(files, p) orelse continue;
         for (f.facts.var_loads) |load| {
             try loads.append(load);
             try appendUnique(&set, load.path);
