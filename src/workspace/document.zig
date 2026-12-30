@@ -174,7 +174,7 @@ pub const LineIndex = struct {
         allocator.free(self.line_starts);
     }
 
-    pub fn positionAt(self: LineIndex, offset: usize) lsp.Position {
+    pub fn lineAt(self: LineIndex, offset: usize) usize {
         const clamped = @min(offset, self.text.len);
         var lo: usize = 0;
         var hi: usize = self.line_starts.len;
@@ -182,9 +182,15 @@ pub const LineIndex = struct {
             const mid = (lo + hi) / 2;
             if (self.line_starts[mid] <= clamped) lo = mid else hi = mid;
         }
-        const line_start = self.line_starts[lo];
+        return lo;
+    }
+
+    pub fn positionAt(self: LineIndex, offset: usize) lsp.Position {
+        const clamped = @min(offset, self.text.len);
+        const line = self.lineAt(clamped);
+        const line_start = self.line_starts[line];
         return .{
-            .line = @intCast(lo),
+            .line = @intCast(line),
             .character = countUnits(self.text[line_start..clamped], self.encoding),
         };
     }
@@ -287,4 +293,19 @@ test "LineIndex and rangeInText match Document.rangeFromOffsets" {
             try std.testing.expectEqual(expected, rangeInText(text, p[0], p[1], enc));
         }
     }
+}
+
+test "LineIndex.lineAt returns the 0-based line containing the clamped offset" {
+    const allocator = std.testing.allocator;
+    const text = "first: 1\nsecond: 2\nthird: 3\n";
+    var idx = try LineIndex.init(allocator, text, .utf16);
+    defer idx.deinit(allocator);
+    try std.testing.expectEqual(@as(usize, 0), idx.lineAt(0));
+    try std.testing.expectEqual(@as(usize, 0), idx.lineAt(8));
+    try std.testing.expectEqual(@as(usize, 1), idx.lineAt(9));
+    try std.testing.expectEqual(@as(usize, 2), idx.lineAt(19));
+    try std.testing.expectEqual(@as(usize, 2), idx.lineAt(27));
+    try std.testing.expectEqual(@as(usize, 3), idx.lineAt(text.len));
+    try std.testing.expectEqual(@as(usize, 3), idx.lineAt(text.len + 100));
+    try std.testing.expectEqual(@as(usize, 3), idx.lineAt(28));
 }

@@ -3,9 +3,10 @@
 //! context; revision checks and YAML key/value association live here.
 
 const std = @import("std");
-const Context = @import("context.zig").Context;
+const document_mod = @import("../workspace/document.zig");
 const facts_mod = @import("../workspace/facts.zig");
 const yaml = @import("../yaml/root.zig");
+const Context = @import("context.zig").Context;
 
 /// A byte offset either discovered through the context's FileSource, or tied to
 /// an indexed source revision. Unknown indexed revisions fail closed, not as
@@ -53,6 +54,7 @@ pub const Cache = struct {
         exists: bool,
         parsed: bool = false,
         forest: ?yaml.Forest = null,
+        line_index: ?document_mod.LineIndex = null,
     };
 
     pub fn init(context: *Context) Cache {
@@ -65,6 +67,7 @@ pub const Cache = struct {
         while (it.next()) |item| {
             const file = item.value_ptr.*;
             if (file.forest) |*forest| forest.deinit();
+            if (file.line_index) |*index| index.deinit(a);
             a.destroy(file);
             a.free(item.key_ptr.*);
         }
@@ -81,7 +84,7 @@ pub const Cache = struct {
             const same_fingerprint = std.mem.eql(u8, &revision.fingerprint.?, &file.fingerprint);
             if (!file.exists or !same_fingerprint) return .{ .line = revision.line };
         }
-        const line = std.mem.count(u8, file.text[0..@min(binding.start, file.text.len)], "\n") + 1;
+        const line = (try lineIndex(file, self.context)).lineAt(binding.start) + 1;
         if (!file.parsed) {
             file.parsed = true;
             // Parser storage is explicitly released on cache teardown via
@@ -119,6 +122,12 @@ pub const Cache = struct {
         return file;
     }
 };
+
+fn lineIndex(file: *Cache.Interpretation, context: *Context) !*document_mod.LineIndex {
+    if (file.line_index) |*index| return index;
+    file.line_index = try document_mod.LineIndex.init(context.allocator, file.text, context.session.encoding);
+    return &file.line_index.?;
+}
 
 fn pairWithKeyAt(node: *const yaml.Node, start: usize) ?*const yaml.Node {
     switch (node.kind) {
