@@ -291,6 +291,7 @@ pub const WorkspaceIndex = struct {
         self.pending = .empty;
         self.mutex.unlock();
         defer batch.deinit(self.gpa);
+        var applied = false;
 
         for (batch.items) |p| {
             const current = self.generations.get(p.root);
@@ -303,13 +304,17 @@ pub const WorkspaceIndex = struct {
                 self.freePending(p);
                 continue;
             }
-            if (p.entry) |e| self.putEntry(e);
+            if (p.entry) |e| {
+                self.putEntry(e);
+                applied = true;
+            }
             if (p.info) |ri| {
                 if (self.infos.fetchRemove(ri.root)) |kv| kv.value.destroy(self.gpa);
                 self.infos.put(ri.root, ri) catch ri.destroy(self.gpa);
             }
             if (p.owned_root and p.root.len > 0) self.gpa.free(p.root);
         }
+        if (applied) self.entries_generation += 1;
     }
 
     /// True once after every started scan has finished.
@@ -343,6 +348,7 @@ pub const WorkspaceIndex = struct {
         };
         const e = Entry.build(self.gpa, root, path, null, st.mtime) catch return;
         self.putEntry(e);
+        self.entries_generation += 1;
     }
 
     pub fn remove(self: *WorkspaceIndex, path: []const u8) void {
@@ -442,7 +448,6 @@ pub const WorkspaceIndex = struct {
             e.destroy(self.gpa);
             return;
         };
-        self.entries_generation += 1;
     }
 
     fn push(self: *WorkspaceIndex, p: Pending) void {
