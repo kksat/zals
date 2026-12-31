@@ -139,26 +139,35 @@ fn omapOf(ctx: *Ctx, node: *const Node, depth: usize) ?Value {
 fn lowerMap(ctx: *Ctx, node: *const Node, depth: usize) error{OutOfMemory}!Value {
     var obj: std.json.ObjectMap = .empty;
     var keys = std.ArrayList(KeyEntry).empty;
+    var by_text: std.StringHashMapUnmanaged(usize) = .{};
     var merged = std.ArrayList(MergedEntry).empty;
+    var merge_seen: std.StringHashMapUnmanaged(void) = .{};
     for (node.items) |pair| {
         if (isMergeKey(pair.key)) {
-            collectMerge(ctx, pair.val, &merged, depth + 1) catch {};
+            collectMerge(ctx, pair.val, &merged, &merge_seen, depth + 1) catch {};
             continue;
         }
         const key_value = keyResolvedValue(ctx, pair.key) orelse continue;
         const key = keyText(ctx, key_value) orelse continue;
         const val = if (pair.val) |v| try lower(ctx, v, depth + 1) else Value.null;
-        var hit: ?[]const u8 = null;
-        for (keys.items) |entry| {
-            if (pythonKeyEqual(entry.value, key_value)) {
-                hit = entry.text;
-                break;
+        const num: ?f64 = if (isNumericKeyValue(key_value)) numericKeyOf(key_value) else null;
+        var hit_index: ?usize = null;
+        if (key_value == .string) {
+            hit_index = by_text.get(key);
+        } else {
+            for (keys.items, 0..) |entry, index| {
+                if (keyEntryEqual(entry, key_value, num)) {
+                    hit_index = index;
+                    break;
+                }
             }
         }
-        if (hit) |text| {
-            try obj.put(ctx.arena, text, val);
+        if (hit_index) |index| {
+            try obj.put(ctx.arena, keys.items[index].text, val);
         } else {
-            try keys.append(ctx.arena, .{ .text = key, .value = key_value });
+            const index = keys.items.len;
+            try keys.append(ctx.arena, .{ .text = key, .value = key_value, .num = num });
+            if (key_value == .string) try by_text.put(ctx.arena, key, index);
             try obj.put(ctx.arena, key, val);
         }
     }
@@ -168,16 +177,20 @@ fn lowerMap(ctx: *Ctx, node: *const Node, depth: usize) error{OutOfMemory}!Value
     return .{ .object = obj };
 }
 
-const KeyEntry = struct { text: []const u8, value: Value };
+const KeyEntry = struct { text: []const u8, value: Value, num: ?f64 };
 
-fn pythonKeyEqual(a: Value, b: Value) bool {
-    return switch (a) {
+fn isNumericKeyValue(v: Value) bool {
+    return switch (v) {
+        .bool, .integer, .float, .number_string => true,
+        else => false,
+    };
+}
+
+fn keyEntryEqual(entry: KeyEntry, b: Value, b_num: ?f64) bool {
+    return switch (entry.value) {
         .null => b == .null,
         .string => |x| b == .string and std.mem.eql(u8, b.string, x),
-        .bool, .integer, .float, .number_string => switch (b) {
-            .bool, .integer, .float, .number_string => numericKeyOf(a) == numericKeyOf(b),
-            else => false,
-        },
+        .bool, .integer, .float, .number_string => if (b_num) |bn| entry.num.? == bn else false,
         else => false,
     };
 }
@@ -200,41 +213,40 @@ fn isMergeKey(key: ?*const Node) bool {
     return std.mem.eql(u8, k.stringValue() orelse "", "<<");
 }
 
-fn collectMerge(ctx: *Ctx, node: ?*const Node, merged: *std.ArrayList(MergedEntry), depth: usize) !void {
+fn collectMerge(
+    ctx: *Ctx,
+    node: ?*const Node,
+    merged: *std.ArrayList(MergedEntry),
+    seen: *std.StringHashMapUnmanaged(void),
+    depth: usize,
+) !void {
     const target = node orelse return;
     if (depth > 64) return;
     const v = try lower(ctx, target, depth);
     switch (v) {
-        .object => |obj| {
-            var it = obj.iterator();
-            while (it.next()) |kv| {
-                var seen = false;
-                for (merged.items) |entry| {
-                    if (std.mem.eql(u8, entry.key, kv.key_ptr.*)) {
-                        seen = true;
-                        break;
-                    }
-                }
-                if (!seen) try merged.append(ctx.arena, .{ .key = kv.key_ptr.*, .val = kv.value_ptr.* });
-            }
-        },
+        .object => |obj| try collectMergeObject(ctx, obj, merged, seen),
         .array => |arr| {
             for (arr.items) |item| {
                 if (item != .object) continue;
-                var it = item.object.iterator();
-                while (it.next()) |kv| {
-                    var seen = false;
-                    for (merged.items) |entry| {
-                        if (std.mem.eql(u8, entry.key, kv.key_ptr.*)) {
-                            seen = true;
-                            break;
-                        }
-                    }
-                    if (!seen) try merged.append(ctx.arena, .{ .key = kv.key_ptr.*, .val = kv.value_ptr.* });
-                }
+                try collectMergeObject(ctx, item.object, merged, seen);
             }
         },
         else => {},
+    }
+}
+
+fn collectMergeObject(
+    ctx: *Ctx,
+    obj: std.json.ObjectMap,
+    merged: *std.ArrayList(MergedEntry),
+    seen: *std.StringHashMapUnmanaged(void),
+) !void {
+    var it = obj.iterator();
+    while (it.next()) |kv| {
+        const key = kv.key_ptr.*;
+        if (seen.contains(key)) continue;
+        try seen.put(ctx.arena, key, {});
+        try merged.append(ctx.arena, .{ .key = key, .val = kv.value_ptr.* });
     }
 }
 
