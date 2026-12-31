@@ -167,7 +167,8 @@ fn extractDependencyWithParser(
     const scratch = forest.allocator();
     var interner = Interner{ .arena = a, .scratch = scratch };
 
-    const kind = variables.scope.fileKind(path, role_resolve.enclosingRole(path));
+    const role_dir = role_resolve.enclosingRole(path);
+    const kind = variables.scope.fileKind(path, role_dir);
     const bound = variables.bindings.collect(scratch, &forest, kind) catch variables.bindings.Bindings{};
     const defs = try internDefinitions(a, &interner, bound.roots);
     const field_defs = try internFieldDefinitions(a, &interner, bound.fields);
@@ -188,13 +189,13 @@ fn extractDependencyWithParser(
     const no_role_refs = raw_role_refs.items.len == 0;
     const role_refs: []const RoleRef = if (no_role_refs) &.{} else try a.dupe(RoleRef, raw_role_refs.items);
 
-    const sym = symbols.collect(scratch, &forest, path) catch symbols.Result{};
+    const sym = symbols.collect(scratch, &forest, path, role_dir) catch symbols.Result{};
     const syms = try internSymbols(a, &interner, sym.symbols);
 
-    const raw_loads = variables.scope.varFileLoads(scratch, &forest, path, root) catch &.{};
+    const raw_loads = variables.scope.varFileLoads(scratch, &forest, path, root, role_dir) catch &.{};
     const var_loads = try internVarLoads(a, &interner, raw_loads);
 
-    const raw_file_refs = file_refs.collect(scratch, &forest, path, root) catch &.{};
+    const raw_file_refs = file_refs.collect(scratch, &forest, path, root, role_dir) catch &.{};
     const f_refs = try internFileRefs(a, &interner, raw_file_refs);
 
     const raw_col_refs = collection_refs.collect(scratch, &forest, path) catch &.{};

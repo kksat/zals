@@ -128,12 +128,13 @@ pub fn varFileLoads(
     forest: *const dom.Forest,
     file_path: []const u8,
     root: ?[]const u8,
+    role: ?[]const u8,
 ) ![]const VarFileLoad {
     var out = std.array_list.Managed(VarFileLoad).init(allocator);
     // Map-root documents are variable/metadata data. Actual play/task files
     // start with a sequence; nested directive-looking values stay data.
     for (forest.roots) |node| {
-        if (node.isSeq()) try walkTargets(allocator, node, file_path, root, &out);
+        if (node.isSeq()) try walkTargets(allocator, node, file_path, root, role, &out);
     }
     return out.toOwnedSlice();
 }
@@ -144,8 +145,9 @@ pub fn varFileTargets(
     forest: *const dom.Forest,
     file_path: []const u8,
     root: ?[]const u8,
+    role: ?[]const u8,
 ) ![]const []const u8 {
-    const loads = try varFileLoads(allocator, forest, file_path, root);
+    const loads = try varFileLoads(allocator, forest, file_path, root, role);
     const paths = try allocator.alloc([]const u8, loads.len);
     for (loads, 0..) |load, i| paths[i] = load.path;
     return paths;
@@ -156,6 +158,7 @@ fn walkTargets(
     node: *const Node,
     file_path: []const u8,
     root: ?[]const u8,
+    role: ?[]const u8,
     out: *std.array_list.Managed(VarFileLoad),
 ) !void {
     switch (node.kind) {
@@ -166,19 +169,19 @@ fn walkTargets(
                 const key = if (pair.key) |k| k.stringValue() orelse continue else continue;
                 const val = pair.val orelse continue;
                 if (std.mem.eql(u8, key, "vars_files")) {
-                    try addTargets(allocator, val, file_path, root, out);
+                    try addTargets(allocator, val, file_path, root, role, out);
                 } else if (plays.isAction(key, "include_vars")) {
-                    try addIncludeVars(allocator, val, file_path, root, out);
+                    try addIncludeVars(allocator, val, file_path, root, role, out);
                 }
                 if (next) |list| {
                     if (val == list.seq) {
-                        try walkTargets(allocator, val, file_path, root, out);
+                        try walkTargets(allocator, val, file_path, root, role, out);
                         next = lists.next();
                     }
                 }
             }
         },
-        .seq => for (node.items) |item| try walkTargets(allocator, item, file_path, root, out),
+        .seq => for (node.items) |item| try walkTargets(allocator, item, file_path, root, role, out),
         else => {},
     }
 }
@@ -188,13 +191,14 @@ fn addTargets(
     val: *const Node,
     file_path: []const u8,
     root: ?[]const u8,
+    role: ?[]const u8,
     out: *std.array_list.Managed(VarFileLoad),
 ) !void {
     if (val.isScalar()) {
-        if (val.stringValue()) |s| try appendResolved(allocator, s, file_path, root, .vars_files, out);
+        if (val.stringValue()) |s| try appendResolved(allocator, s, file_path, root, role, .vars_files, out);
     } else if (val.isSeq()) {
         for (val.items) |item| {
-            if (item.stringValue()) |s| try appendResolved(allocator, s, file_path, root, .vars_files, out);
+            if (item.stringValue()) |s| try appendResolved(allocator, s, file_path, root, role, .vars_files, out);
         }
     }
 }
@@ -204,18 +208,21 @@ fn addIncludeVars(
     val: *const Node,
     file_path: []const u8,
     root: ?[]const u8,
+    role: ?[]const u8,
     out: *std.array_list.Managed(VarFileLoad),
 ) !void {
     if (val.isScalar()) {
         if (val.stringValue()) |s| {
-            if (includeVarsPath(s)) |target| try appendResolved(allocator, target, file_path, root, .include_vars, out);
+            if (includeVarsPath(s)) |target| {
+                try appendResolved(allocator, target, file_path, root, role, .include_vars, out);
+            }
         }
     } else if (val.isMap()) {
         // A `name:` prefix namespaces the loaded variables; deferred (ADR-0024).
         if (dom.findPair(val, "name") != null) return;
         if (dom.findPair(val, "file")) |p| {
             if (p.val) |v| {
-                if (v.stringValue()) |s| try appendResolved(allocator, s, file_path, root, .include_vars, out);
+                if (v.stringValue()) |s| try appendResolved(allocator, s, file_path, root, role, .include_vars, out);
             }
         }
     }
@@ -243,12 +250,13 @@ fn appendResolved(
     target: []const u8,
     file_path: []const u8,
     root: ?[]const u8,
+    role: ?[]const u8,
     site: definitions.Site,
     out: *std.array_list.Managed(VarFileLoad),
 ) !void {
     const is_templated = std.mem.indexOf(u8, target, "{{") != null or std.mem.indexOf(u8, target, "{%") != null;
     if (target.len == 0 or is_templated) return;
-    const path = try file_refs.resolveTarget(allocator, .vars_file, target, file_path, root);
+    const path = try file_refs.resolveTarget(allocator, .vars_file, target, file_path, root, role);
     try out.append(.{ .path = path, .site = site });
 }
 
@@ -318,9 +326,9 @@ test "data-shaped file references do not become variable loads (D8 compatibility
         \\
     );
     defer forest.deinit();
-    const refs = try file_refs.collect(a, &forest, "/nowhere-zals/site.yml", null);
+    const refs = try file_refs.collect(a, &forest, "/nowhere-zals/site.yml", null, null);
     try testing.expectEqual(@as(usize, 2), refs.len);
-    const loads = try varFileLoads(a, &forest, "/nowhere-zals/site.yml", null);
+    const loads = try varFileLoads(a, &forest, "/nowhere-zals/site.yml", null, null);
     try testing.expectEqual(@as(usize, 0), loads.len);
 }
 
@@ -343,14 +351,14 @@ test "vars_files and include_vars targets" {
     defer forest.deinit();
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
-    const targets = try varFileTargets(arena.allocator(), &forest, "/base/site.yml", null);
+    const targets = try varFileTargets(arena.allocator(), &forest, "/base/site.yml", null, null);
     try testing.expectEqual(@as(usize, 4), targets.len);
     try testing.expectEqualStrings("/base/vars/a.yml", targets[0]);
     try testing.expectEqualStrings("/abs/b.yml", targets[1]);
     try testing.expectEqualStrings("/base/vars/c.yml", targets[2]);
     try testing.expectEqualStrings("/base/vars/d.yml", targets[3]);
 
-    const loads = try varFileLoads(arena.allocator(), &forest, "/base/site.yml", null);
+    const loads = try varFileLoads(arena.allocator(), &forest, "/base/site.yml", null, null);
     try testing.expectEqual(definitions.Site.vars_files, loads[0].site);
     try testing.expectEqual(definitions.Site.include_vars, loads[2].site);
     try testing.expectEqual(definitions.Site.include_vars, loads[3].site);
@@ -377,7 +385,7 @@ test "key-value include_vars loads use Workspace-root fallback and skip namespac
         \\
     );
     defer forest.deinit();
-    const loads = try varFileLoads(a, &forest, path, root);
+    const loads = try varFileLoads(a, &forest, path, root, null);
     try testing.expectEqual(@as(usize, 2), loads.len);
     try testing.expectEqualStrings(try std.fs.path.join(a, &.{ root, "playbooks/vars/release.yml" }), loads[0].path);
     try testing.expectEqual(definitions.Site.vars_files, loads[0].site);

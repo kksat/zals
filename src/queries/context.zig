@@ -369,7 +369,7 @@ pub const Context = struct {
         if ((try self.openIn(root)).get(path)) |doc| return try self.openFile(sa, root, path, doc);
         const entry = self.index().get(path) orelse return null;
         if (!std.mem.eql(u8, entry.root, root)) return null;
-        return .{ .path = entry.path, .uri = try paths.pathToUri(sa, entry.path), .facts = entry.facts };
+        return .{ .path = entry.path, .uri = entry.uri, .facts = entry.facts };
     }
 
     /// Indexed entries in path order, each replaced by its open document;
@@ -388,8 +388,7 @@ pub const Context = struct {
                 try out.append(try self.openFile(sa, root, entry.path, doc));
                 try replaced.put(entry.path, {});
             } else {
-                const entry_uri = try paths.pathToUri(sa, entry.path);
-                try out.append(.{ .path = entry.path, .uri = entry_uri, .facts = entry.facts });
+                try out.append(.{ .path = entry.path, .uri = entry.uri, .facts = entry.facts });
             }
         }
         var rest = open.iterator();

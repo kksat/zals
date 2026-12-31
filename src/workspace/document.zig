@@ -73,11 +73,34 @@ pub const Document = struct {
     }
 
     fn rebuildLineIndex(self: *Document) !void {
-        self.line_starts.clearRetainingCapacity();
-        try self.line_starts.append(0);
-        for (self.text.items, 0..) |b, i| {
-            if (b == '\n') try self.line_starts.append(i + 1);
+        var count: usize = 1;
+        for (self.text.items) |b| {
+            if (b == '\n') count += 1;
         }
+        try self.line_starts.ensureTotalCapacity(count);
+        self.line_starts.clearRetainingCapacity();
+        self.line_starts.appendAssumeCapacity(0);
+        for (self.text.items, 0..) |b, i| {
+            if (b == '\n') self.line_starts.appendAssumeCapacity(i + 1);
+        }
+    }
+
+    fn spliceLineIndex(
+        self: *Document,
+        start: usize,
+        end: usize,
+        change_text: []const u8,
+        head: usize,
+        tail: usize,
+        new_lines: []const usize,
+    ) void {
+        const inserted_len: isize = @intCast(change_text.len);
+        const removed_len: isize = @intCast(end - start);
+        const delta: isize = inserted_len - removed_len;
+        const items = self.line_starts.items;
+        const shift_from = @max(head, tail);
+        for (items[shift_from..]) |*v| v.* = @intCast(@as(isize, @intCast(v.*)) + delta);
+        self.line_starts.replaceRangeAssumeCapacity(head, tail -| head, new_lines);
     }
 
     /// Byte range of `line`, excluding the trailing newline.
@@ -133,14 +156,58 @@ pub const Document = struct {
             const start = self.offsetAt(range.start) orelse return error.InvalidRange;
             const end = self.offsetAt(range.end) orelse return error.InvalidRange;
             if (end < start) return error.InvalidRange;
-            try self.text.replaceRange(start, end - start, change.text);
+            var n_new: usize = 0;
+            for (change.text) |b| {
+                if (b == '\n') n_new += 1;
+            }
+            const head = upperBoundUsize(self.line_starts.items, start);
+            const ends_with_newline = change.text.len > 0 and change.text[change.text.len - 1] == '\n';
+            const tail_upper = ends_with_newline or start < end;
+            const tail = if (tail_upper)
+                upperBoundUsize(self.line_starts.items, end)
+            else
+                lowerBoundUsize(self.line_starts.items, end);
+            const new_lines = try self.allocator.alloc(usize, n_new);
+            defer self.allocator.free(new_lines);
+            var j: usize = 0;
+            for (change.text, 0..) |b, i| {
+                if (b == '\n') {
+                    new_lines[j] = start + i + 1;
+                    j += 1;
+                }
+            }
+            const removed = tail -| head;
+            try self.line_starts.ensureTotalCapacity(self.line_starts.items.len - removed + n_new);
+            try self.text.ensureTotalCapacity(self.text.items.len - (end - start) + change.text.len);
+            self.text.replaceRangeAssumeCapacity(start, end - start, change.text);
+            self.spliceLineIndex(start, end, change.text, head, tail, new_lines);
         } else {
             self.text.clearRetainingCapacity();
             try self.text.appendSlice(change.text);
+            try self.rebuildLineIndex();
         }
-        try self.rebuildLineIndex();
     }
 };
+
+fn upperBoundUsize(items: []const usize, value: usize) usize {
+    var lo: usize = 0;
+    var hi: usize = items.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        if (items[mid] <= value) lo = mid + 1 else hi = mid;
+    }
+    return lo;
+}
+
+fn lowerBoundUsize(items: []const usize, value: usize) usize {
+    var lo: usize = 0;
+    var hi: usize = items.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        if (items[mid] < value) lo = mid + 1 else hi = mid;
+    }
+    return lo;
+}
 
 /// Borrowed line index over `text` for offset-to-position conversion without
 /// copying file contents or document metadata.
@@ -252,6 +319,61 @@ test "line index and utf-16 positions" {
     const pos = doc.positionAt(5);
     try std.testing.expectEqual(@as(u32, 2), pos.line);
     try std.testing.expectEqual(@as(u32, 0), pos.character);
+}
+
+test "incremental line index matches a full rebuild across random edits" {
+    const allocator = std.testing.allocator;
+    const pieces = [_][]const u8{ "a\n", "bb", "\n", "c", "def\n", "x", "" };
+    for ([_]u64{ 0x5eed_cafe_d00d_f00d, 1, 0xffff_ffff_ffff_ffff, 42 }) |seed| {
+        var prng = std.Random.DefaultPrng.init(seed);
+        const rng = prng.random();
+        var doc = try Document.init(allocator, "file:///t.yml", "ansible", 1, "seed\ntext\n", .utf8);
+        defer doc.deinit();
+        for (0..400) |iter| {
+            var buf: [40]u8 = undefined;
+            var insert_len: usize = 0;
+            const n_pieces = rng.uintLessThan(usize, 5);
+            for (0..n_pieces) |_| {
+                const piece = pieces[rng.uintLessThan(usize, pieces.len)];
+                if (insert_len + piece.len <= buf.len) {
+                    @memcpy(buf[insert_len .. insert_len + piece.len], piece);
+                    insert_len += piece.len;
+                }
+            }
+            const insert = buf[0..insert_len];
+            if (iter % 25 == 24) {
+                var fresh: [40]u8 = undefined;
+                var fresh_len: usize = 0;
+                for (0..6) |_| {
+                    const piece = pieces[rng.uintLessThan(usize, pieces.len)];
+                    if (fresh_len + piece.len <= fresh.len) {
+                        @memcpy(fresh[fresh_len .. fresh_len + piece.len], piece);
+                        fresh_len += piece.len;
+                    }
+                }
+                try doc.applyChange(.{ .text = fresh[0..fresh_len] });
+            } else {
+                const text_len = doc.bytes().len;
+                var s = rng.uintLessThan(usize, text_len + 1);
+                var e = rng.uintLessThan(usize, text_len + 1);
+                if (s > e) std.mem.swap(usize, &s, &e);
+                const pos_s = doc.positionAt(s);
+                const pos_e = doc.positionAt(e);
+                try doc.applyChange(.{ .range = .{ .start = pos_s, .end = pos_e }, .text = insert });
+            }
+            var expected = std.array_list.Managed(usize).init(allocator);
+            defer expected.deinit();
+            try expected.append(0);
+            for (doc.bytes(), 0..) |b, i| {
+                if (b == '\n') try expected.append(i + 1);
+            }
+            try std.testing.expectEqualSlices(usize, expected.items, doc.line_starts.items);
+            for (expected.items, 0..) |line_start, i| {
+                try std.testing.expectEqual(@as(u32, @intCast(i)), doc.positionAt(line_start).line);
+                try std.testing.expectEqual(line_start, doc.offsetAt(.{ .line = @intCast(i), .character = 0 }).?);
+            }
+        }
+    }
 }
 
 test "incremental change" {

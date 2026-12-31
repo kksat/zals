@@ -6,6 +6,7 @@ const fsio = @import("../fsio.zig");
 const types = @import("../lsp/types.zig");
 const context_mod = @import("context.zig");
 const Context = context_mod.Context;
+const roles_resolve = @import("../roles/resolve.zig");
 const file_refs = @import("../workspace/file_refs.zig");
 const Subject = @import("navigation_subject.zig").Subject;
 
@@ -20,7 +21,7 @@ pub fn refAt(context: *Context, subject: *Subject) !?At {
     const a = context.allocator;
     const path = try context.pathOf(subject.doc.uri);
     const forest = subject.parse(a) orelse return null;
-    const refs = try file_refs.collect(a, forest, path, context.workspaceRoot(path));
+    const refs = try file_refs.collect(a, forest, path, context.workspaceRoot(path), roles_resolve.enclosingRole(path));
     for (refs) |r| {
         if (r.start <= subject.offset and subject.offset <= r.end) {
             return .{ .ref = r, .uri = subject.doc.uri, .range = subject.doc.rangeFromOffsets(r.start, r.end) };

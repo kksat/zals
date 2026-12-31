@@ -25,6 +25,7 @@ pub const Entry = struct {
     path: []const u8,
     /// Workspace root the file belongs to.
     root: []const u8,
+    uri: []const u8,
     mtime: std.Io.Timestamp,
     facts: Facts,
 
@@ -56,6 +57,7 @@ pub const Entry = struct {
         const a = self.arena.allocator();
         self.path = try a.dupe(u8, path);
         self.root = try a.dupe(u8, root);
+        self.uri = try paths.pathToUri(a, self.path);
         self.mtime = mtime;
         // Source candidates contribute path-only symbols, so never read their
         // Python/PowerShell bodies. YAML text and parser storage are temporary,
@@ -281,14 +283,17 @@ pub const WorkspaceIndex = struct {
     pub fn drain(self: *WorkspaceIndex) void {
         if (self.query_discovery_prepared) return;
         self.mutex.lock();
-        const items = self.pending.toOwnedSlice(self.gpa) catch {
+        if (self.pending.items.len == 0) {
             self.mutex.unlock();
             return;
-        };
+        }
+        var batch = self.pending;
+        self.pending = .empty;
         self.mutex.unlock();
-        defer self.gpa.free(items);
+        defer batch.deinit(self.gpa);
+        var applied = false;
 
-        for (items) |p| {
+        for (batch.items) |p| {
             const current = self.generations.get(p.root);
             const fresh = current != null and current.? == p.generation;
             if (p.done) {
@@ -299,13 +304,17 @@ pub const WorkspaceIndex = struct {
                 self.freePending(p);
                 continue;
             }
-            if (p.entry) |e| self.putEntry(e);
+            if (p.entry) |e| {
+                self.putEntry(e);
+                applied = true;
+            }
             if (p.info) |ri| {
                 if (self.infos.fetchRemove(ri.root)) |kv| kv.value.destroy(self.gpa);
                 self.infos.put(ri.root, ri) catch ri.destroy(self.gpa);
             }
             if (p.owned_root and p.root.len > 0) self.gpa.free(p.root);
         }
+        if (applied) self.entries_generation += 1;
     }
 
     /// True once after every started scan has finished.
@@ -339,6 +348,7 @@ pub const WorkspaceIndex = struct {
         };
         const e = Entry.build(self.gpa, root, path, null, st.mtime) catch return;
         self.putEntry(e);
+        self.entries_generation += 1;
     }
 
     pub fn remove(self: *WorkspaceIndex, path: []const u8) void {
@@ -438,7 +448,6 @@ pub const WorkspaceIndex = struct {
             e.destroy(self.gpa);
             return;
         };
-        self.entries_generation += 1;
     }
 
     fn push(self: *WorkspaceIndex, p: Pending) void {
