@@ -46,6 +46,10 @@ const Parser = struct {
         if (self.i < self.lines.len) self.i += 1;
     }
 
+    fn failIfUnsupported(self: *Parser) error{UnsupportedYaml}!void {
+        if (self.audit and self.unsupported) return error.UnsupportedYaml;
+    }
+
     fn allocNode(self: *Parser, kind: dom.Kind, start: usize, end: usize) !*Node {
         const n = try self.arena.create(Node);
         n.* = .{ .kind = kind, .start = start, .end = end };
@@ -89,6 +93,7 @@ fn parseImpl(allocator: Allocator, text: []const u8, audit: bool) !Forest {
             line.body.len > 0 and (line.body[0] == '%' or
             std.mem.startsWith(u8, line.body, "---") or
             std.mem.startsWith(u8, line.body, "..."))) p.unsupported = true;
+        try p.failIfUnsupported();
         // Markers stop recursive parsing, so maps and sequences cannot consume
         // another document. Retain an empty root for an explicit empty document.
         const root = try parseNode(&p, 0) orelse blk: {
@@ -180,6 +185,7 @@ fn collectLines(arena: Allocator, text: []const u8) ![]Line {
 }
 
 fn parseNode(p: *Parser, min_indent: usize) anyerror!?*Node {
+    try p.failIfUnsupported();
     const line = p.peek() orelse return null;
     if (line.indent < min_indent) return null;
     if (line.has_dash) return try parseSeq(p, line.indent);
@@ -227,6 +233,7 @@ fn parseSeqItem(p: *Parser) anyerror!*Node {
     }
     if (line.body.len > 0 and (line.body[0] == '|' or line.body[0] == '>')) {
         if (p.audit) auditBlockScalarHeader(line.body, p);
+        try p.failIfUnsupported();
         return try parseBlockScalar(p, line.body_start, line.body, line.indent);
     }
     return try parseScalarItem(p, line);
@@ -276,6 +283,7 @@ fn parsePair(p: *Parser, line: Line, indent: usize) anyerror!?*Node {
     const colon = keyColonPos(line.body) orelse {
         // A colon-less line at map indent joins the previous value in tree-sitter.
         if (p.audit) p.unsupported = true;
+        try p.failIfUnsupported();
         if (line.body.len == 0 or line.body[0] == '#') return null;
         const key_node = try parseScalarFrom(p, line.body, line.body_start, line.end);
         const pair = try p.allocNode(.pair, key_node.start, key_node.end);
@@ -311,6 +319,7 @@ fn parsePair(p: *Parser, line: Line, indent: usize) anyerror!?*Node {
         }
     } else if (after[0] == '|' or after[0] == '>') {
         if (p.audit) auditBlockScalarHeader(after, p);
+        try p.failIfUnsupported();
         value = try parseBlockScalar(p, after_off, after, indent);
     } else {
         const comment = unquotedHash(after);
@@ -341,6 +350,7 @@ fn parseBlockScalar(p: *Parser, start: usize, header: []const u8, parent_indent:
 
 fn parseScalarFrom(p: *Parser, raw: []const u8, start: usize, end: usize) !*Node {
     if (p.audit) auditScalar(raw, p);
+    try p.failIfUnsupported();
     const n = try p.allocNode(.scalar, start, end);
     n.value = unquote(raw);
     n.style = if (n.value.?.len != raw.len) .quoted else .plain;
