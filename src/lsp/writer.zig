@@ -82,17 +82,23 @@ pub const Writer = struct {
 fn writeFramed(file: std.Io.File, body: []const u8) !void {
     var header_buf: [64]u8 = undefined;
     const header = try std.fmt.bufPrint(&header_buf, "Content-Length: {d}\r\n\r\n", .{body.len});
-    try writeAll(file, header);
-    try writeAll(file, body);
+    try writeAllVectored(file, header, body);
 }
 
-fn writeAll(file: std.Io.File, bytes: []const u8) !void {
-    var written: usize = 0;
-    while (written < bytes.len) {
-        written += file.writeStreaming(fsio.get(), &.{}, &.{bytes[written..]}, 1) catch |err| switch (err) {
+fn writeAllVectored(file: std.Io.File, header: []const u8, body: []const u8) !void {
+    var header_off: usize = 0;
+    var body_off: usize = 0;
+    while (header_off < header.len or body_off < body.len) {
+        const hdr = header[header_off..];
+        const n = file.writeStreaming(fsio.get(), hdr, &.{body[body_off..]}, 1) catch |err| switch (err) {
             error.WouldBlock => continue,
             else => return err,
         };
+        var remaining = n;
+        const h = @min(remaining, header.len - header_off);
+        header_off += h;
+        remaining -= h;
+        body_off += remaining;
     }
 }
 

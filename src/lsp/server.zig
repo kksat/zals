@@ -114,9 +114,10 @@ pub const Server = struct {
     }
 
     pub fn run(self: *Server) !void {
+        var arena = std.heap.ArenaAllocator.init(self.allocator);
+        defer arena.deinit();
         while (self.running) {
-            var arena = std.heap.ArenaAllocator.init(self.allocator);
-            defer arena.deinit();
+            _ = arena.reset(.{ .retain_with_limit = 1 << 20 });
             const a = arena.allocator();
             try self.drainBackground(a);
             // While bootstrap/scanning is active, wake periodically to apply
@@ -139,8 +140,6 @@ pub const Server = struct {
         const method = json_util.string(msg, "method") orelse return;
         const id = json_util.field(msg, "id");
         const params = json_util.field(msg, "params") orelse Value.null;
-
-        try self.drainBackground(a);
 
         if (id) |req_id| {
             handlers.handleRequest(self, a, req_id, method, params) catch |err| {
