@@ -173,32 +173,26 @@ fn resolveResult(self: *Server, context: *Context, params: Value) !Value {
 fn semanticResult(context: *Context, params: Value) !Value {
     const a = context.allocator;
     const doc = documentByUri(context, params) orelse return encode.semanticTokens(a, &.{});
-    const names = documentTaskKeys(a, doc);
+    var opened = cursor.Doc.open(a, doc.bytes()) catch return encode.semanticTokens(a, &.{});
+    defer opened.deinit();
+    const names = documentTaskKeys(a, &opened.forest);
     if (names.len == 0) {
-        const tokens = try providers.semantic_tokens.collect(a, doc, cursor.emptyDocs());
+        const tokens = try providers.semantic_tokens.collectOpened(a, doc, &opened, cursor.emptyDocs());
         return encode.semanticTokens(a, tokens);
     }
     const lib = try context.docsFor(doc.uri);
     lib.prefetchCandidates(a, names);
-    const tokens = try providers.semantic_tokens.collect(a, doc, cursor.fromLibrary(lib));
+    const tokens = try providers.semantic_tokens.collectOpened(a, doc, &opened, cursor.fromLibrary(lib));
     return encode.semanticTokens(a, tokens);
 }
 
-fn documentTaskKeys(a: Allocator, doc: *const Document) []const []const u8 {
-    const yaml = @import("../yaml/root.zig");
-    var forest = yaml.parse(a, doc.bytes()) catch return &.{};
-    defer forest.deinit();
+fn documentTaskKeys(a: Allocator, forest: *const @import("../yaml/root.zig").Forest) []const []const u8 {
     var names = std.array_list.Managed([]const u8).init(a);
     for (forest.roots) |root| {
         if (!root.isSeq()) continue;
         collectTaskKeys(root, &names);
     }
-    if (names.items.len == 0) return &.{};
-    var out = std.array_list.Managed([]const u8).init(a);
-    for (names.items) |name| {
-        if (a.dupe(u8, name)) |copy| out.append(copy) catch {} else |_| {}
-    }
-    return out.items;
+    return names.items;
 }
 
 fn collectTaskKeys(node: *const @import("../yaml/root.zig").Node, out: *std.array_list.Managed([]const u8)) void {

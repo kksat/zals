@@ -120,26 +120,49 @@ pub fn emptyDocs() Docs {
 
 pub const Doc = struct {
     forest: yaml.Forest,
+    occurrences: ?variables.OccurrenceIndex = null,
+    path_buf: std.array_list.Managed(*yaml.Node),
 
     pub fn open(allocator: Allocator, text: []const u8) !Doc {
-        return .{ .forest = try yaml.parse(allocator, text) };
+        return .{
+            .forest = try yaml.parse(allocator, text),
+            .path_buf = std.array_list.Managed(*yaml.Node).init(allocator),
+        };
     }
 
     pub fn deinit(self: *Doc) void {
+        if (self.occurrences) |*index| index.deinit(self.forest.allocator());
+        self.path_buf.deinit();
         self.forest.deinit();
+        self.* = undefined;
     }
 
     /// Classify the node under `offset`.
     pub fn at(self: *Doc, uri: []const u8, offset: usize, lookup: Docs) !?Cursor {
         const found: []*yaml.Node = (self.forest.pathAt(offset, true) catch null) orelse &.{};
-        return classify(&self.forest, uri, found, offset, lookup);
+        return classifyWith(&self.forest, uri, found, offset, lookup, self);
     }
 
     /// Classify `node` from its parent chain. Semantic tokens use this so
     /// each key is visited once.
     pub fn atNode(self: *Doc, uri: []const u8, node: *yaml.Node, lookup: Docs) !?Cursor {
-        const path = try ancestors(self.forest.allocator(), node);
-        return classify(&self.forest, uri, path, node.start, lookup);
+        const buf = &self.path_buf;
+        buf.clearRetainingCapacity();
+        var n: ?*yaml.Node = node;
+        while (n) |cur| {
+            try buf.append(cur);
+            n = cur.parent;
+        }
+        std.mem.reverse(*yaml.Node, buf.items);
+        return classifyWith(&self.forest, uri, buf.items, node.start, lookup, self);
+    }
+
+    fn occurrencesAt(self: *Doc, uri: []const u8, offset: usize) !?variables.Cursor {
+        if (self.occurrences == null) {
+            const fs_path = paths.uriToPath(self.forest.allocator(), uri) catch return null;
+            self.occurrences = try variables.buildOccurrenceIndex(self.forest.allocator(), &self.forest, fs_path);
+        }
+        return self.occurrences.?.lookup(offset);
     }
 };
 
@@ -150,17 +173,33 @@ pub fn classify(
     offset: usize,
     lookup: Docs,
 ) !?Cursor {
+    return classifyWith(forest, uri, path, offset, lookup, null);
+}
+
+fn classifyWith(
+    forest: *yaml.Forest,
+    uri: []const u8,
+    path: []*yaml.Node,
+    offset: usize,
+    lookup: Docs,
+    doc: ?*Doc,
+) !?Cursor {
     if (structural(forest.allocator(), path, uri, lookup)) |cur| return cur;
     if (reference.detect(path, forest.text)) |ref| {
         return .{ .role_reference = .{ .name = ref.name, .start = ref.start, .end = ref.end } };
     }
-    const fs_path = paths.uriToPath(forest.allocator(), uri) catch return null;
-    if (try variables.occurrenceInForest(forest.allocator(), forest, fs_path, offset)) |occ| {
+    const occ = if (doc) |d|
+        (try d.occurrencesAt(uri, offset))
+    else blk: {
+        const fs_path = paths.uriToPath(forest.allocator(), uri) catch return null;
+        break :blk try variables.occurrenceInForest(forest.allocator(), forest, fs_path, offset);
+    };
+    if (occ) |found| {
         return .{ .variable = .{
-            .name = occ.name,
-            .kind = occ.kind,
-            .start = occ.start,
-            .end = occ.end,
+            .name = found.name,
+            .kind = found.kind,
+            .start = found.start,
+            .end = found.end,
         } };
     }
     return null;
@@ -304,17 +343,6 @@ fn containerHolds(opt: docs.Option, kind: yaml.options.TraceKind) bool {
 fn findOpt(subs: []const docs.Option, name: []const u8) ?docs.Option {
     for (subs) |s| if (std.mem.eql(u8, s.name, name)) return s;
     return null;
-}
-
-fn ancestors(arena: Allocator, node: *yaml.Node) ![]*yaml.Node {
-    var buf = std.array_list.Managed(*yaml.Node).init(arena);
-    var n: ?*yaml.Node = node;
-    while (n) |cur| {
-        try buf.append(cur);
-        n = cur.parent;
-    }
-    std.mem.reverse(*yaml.Node, buf.items);
-    return buf.toOwnedSlice();
 }
 
 fn libFind(ptr: *anyopaque, arena: Allocator, name: []const u8, collections: []const []const u8) ?docs.Module {
