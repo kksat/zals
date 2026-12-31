@@ -391,10 +391,24 @@ fn matchesClass(cl: Class, ch: u8) bool {
     return hit != cl.negated;
 }
 
-/// Returns true if `pattern` matches anywhere in `text` (unanchored search).
-pub fn matches(allocator: Allocator, pattern: []const u8, text: []const u8) Error!bool {
-    var arena = std.heap.ArenaAllocator.init(allocator);
-    defer arena.deinit();
+const program_cache_limit = 256;
+
+const CachedProgram = struct {
+    arena: std.heap.ArenaAllocator,
+    prog: []const Inst,
+    classes: []const Class,
+};
+
+var cache_mutex: @import("../sync.zig").Mutex = .{};
+var cache_map: ?std.StringHashMap(*CachedProgram) = null;
+
+fn cachedProgram(pattern: []const u8) Error!*CachedProgram {
+    if (cache_map == null) cache_map = std.StringHashMap(*CachedProgram).init(std.heap.page_allocator);
+    const map = &cache_map.?;
+    if (map.get(pattern)) |cached| return cached;
+
+    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    errdefer arena.deinit();
     const a = arena.allocator();
 
     var p = Parser{ .pat = pattern, .a = a };
@@ -409,8 +423,39 @@ pub fn matches(allocator: Allocator, pattern: []const u8, text: []const u8) Erro
     try comp.compile(ast);
     _ = try comp.emit(.match);
 
-    const prog = comp.prog.items;
-    const classes = comp.classes.items;
+    const cached = try std.heap.page_allocator.create(CachedProgram);
+    cached.* = .{ .arena = arena, .prog = comp.prog.items, .classes = comp.classes.items };
+    errdefer {
+        cached.arena.deinit();
+        std.heap.page_allocator.destroy(cached);
+    }
+
+    if (map.count() >= program_cache_limit) {
+        var it = map.iterator();
+        while (it.next()) |e| {
+            std.heap.page_allocator.free(e.key_ptr.*);
+            const stale = e.value_ptr.*;
+            stale.arena.deinit();
+            std.heap.page_allocator.destroy(stale);
+        }
+        map.clearRetainingCapacity();
+    }
+    const key = try std.heap.page_allocator.dupe(u8, pattern);
+    try map.put(key, cached);
+    return cached;
+}
+
+/// True if `pattern` matches anywhere in `text`. Programs are memoized in a mutex-guarded map (cap 256, flush-all).
+pub fn matches(allocator: Allocator, pattern: []const u8, text: []const u8) Error!bool {
+    cache_mutex.lock();
+    defer cache_mutex.unlock();
+    const cached = try cachedProgram(pattern);
+    const prog = cached.prog;
+    const classes = cached.classes;
+
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
 
     var stack = std.ArrayList(State).empty;
     var start: usize = 0;

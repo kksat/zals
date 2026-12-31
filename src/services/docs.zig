@@ -63,6 +63,7 @@ pub const DocsLibrary = struct {
     execution: exec.Options = .{},
     /// Short-name / FQCN → catalog description. Keys and values owned by `arena`.
     catalog: std.StringHashMap(CatalogEntry),
+    suffix_index: std.StringHashMap(std.ArrayListUnmanaged([]const u8)),
     modules: std.StringHashMap(Module),
     /// All module FQCNs discovered on disk (builtin + collections + redirects).
     /// Used for completion; keys are owned by `arena`.
@@ -72,7 +73,7 @@ pub const DocsLibrary = struct {
     extra_arenas: std.ArrayList(std.heap.ArenaAllocator) = .empty,
     ready: bool = false,
     /// Guards all maps, arena allocation, readiness, and version. Never held
-    /// across a subprocess or disk I/O; cache encoding stays under the lock.
+    /// across a subprocess or disk I/O or cache serialization.
     mutex: @import("../sync.zig").Mutex = .{},
     /// Ansible version string used as part of the on-disk cache fingerprint.
     ansible_version: []const u8 = "",
@@ -84,6 +85,7 @@ pub const DocsLibrary = struct {
             .runner = runner,
             .ansible_doc = ansible_doc,
             .catalog = std.StringHashMap(CatalogEntry).init(allocator),
+            .suffix_index = std.StringHashMap(std.ArrayListUnmanaged([]const u8)).init(allocator),
             .modules = std.StringHashMap(Module).init(allocator),
             .module_fqcns = std.StringHashMap(void).init(allocator),
             .attempted = std.StringHashMap(void).init(allocator),
@@ -93,6 +95,7 @@ pub const DocsLibrary = struct {
 
     pub fn deinit(self: *DocsLibrary) void {
         self.catalog.deinit();
+        self.suffix_index.deinit();
         self.modules.deinit();
         self.module_fqcns.deinit();
         self.attempted.deinit();
@@ -120,6 +123,21 @@ pub const DocsLibrary = struct {
             if (self.modules.contains(e.key_ptr.*)) continue;
             self.modules.put(e.key_ptr.*, e.value_ptr.*) catch {};
         }
+    }
+
+    fn putCatalogAssumeCapacity(self: *DocsLibrary, entry: CatalogEntry) void {
+        self.catalog.putAssumeCapacity(entry.name, entry);
+        const dot = std.mem.lastIndexOfScalar(u8, entry.name, '.') orelse return;
+        const seg = entry.name[dot + 1 ..];
+        const a = self.arena.allocator();
+        if (self.suffix_index.getPtr(seg)) |list| {
+            list.append(a, entry.name) catch {};
+            return;
+        }
+        const owned = a.dupe(u8, seg) catch return;
+        self.suffix_index.put(owned, .empty) catch return;
+        const list = self.suffix_index.getPtr(owned).?;
+        list.append(a, entry.name) catch {};
     }
 
     /// Scan installed collections and redirect routes for module FQCNs.
@@ -199,7 +217,7 @@ pub const DocsLibrary = struct {
         try self.catalog.ensureUnusedCapacity(add_count);
         try self.extra_arenas.ensureUnusedCapacity(self.allocator, 1);
         self.adoptArenaAssumeCapacity(&stage);
-        for (entries.items) |entry| self.catalog.putAssumeCapacity(entry.name, entry);
+        for (entries.items) |entry| self.putCatalogAssumeCapacity(entry);
         self.ready = true;
     }
 
@@ -252,12 +270,8 @@ pub const DocsLibrary = struct {
         {
             self.mutex.lock();
             defer self.mutex.unlock();
-            var it = self.catalog.iterator();
-            while (it.next()) |e| {
-                const key = e.key_ptr.*;
-                if (std.mem.endsWith(u8, key, name) and key.len > name.len and key[key.len - name.len - 1] == '.') {
-                    candidates.append(key) catch return null;
-                }
+            if (self.suffix_index.get(name)) |list| {
+                for (list.items) |key| candidates.append(key) catch return null;
             }
         }
         for (candidates.items) |key| {
@@ -359,36 +373,65 @@ pub const DocsLibrary = struct {
         var aw: std.Io.Writer.Allocating = .init(allocator);
         defer aw.deinit();
         self.mutex.lock();
-        defer self.mutex.unlock();
-        self.writeCacheJson(&aw.writer) catch return error.OutOfMemory;
+        var catalog_snap: std.ArrayList(CatalogEntry) = .empty;
+        defer catalog_snap.deinit(allocator);
+        var modules_snap: std.ArrayList(Module) = .empty;
+        defer modules_snap.deinit(allocator);
+        catalog_snap.ensureTotalCapacity(allocator, self.catalog.count()) catch {
+            self.mutex.unlock();
+            return error.OutOfMemory;
+        };
+        modules_snap.ensureTotalCapacity(allocator, self.modules.count()) catch {
+            self.mutex.unlock();
+            return error.OutOfMemory;
+        };
+        var cit = self.catalog.iterator();
+        while (cit.next()) |e| {
+            catalog_snap.appendAssumeCapacity(.{ .name = e.key_ptr.*, .description = e.value_ptr.description });
+        }
+        var mit = self.modules.iterator();
+        while (mit.next()) |e| modules_snap.appendAssumeCapacity(e.value_ptr.*);
+        const ansible_version = self.ansible_version;
+        const complete = self.cache_complete;
+        self.mutex.unlock();
+        writeCacheJson(
+            &aw.writer,
+            ansible_version,
+            complete,
+            catalog_snap.items,
+            modules_snap.items,
+        ) catch return error.OutOfMemory;
         return aw.toOwnedSlice();
     }
 
-    fn writeCacheJson(self: *DocsLibrary, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+    fn writeCacheJson(
+        writer: *std.Io.Writer,
+        ansible_version: []const u8,
+        complete: bool,
+        catalog: []const CatalogEntry,
+        modules: []const Module,
+    ) std.Io.Writer.Error!void {
         var jw: std.json.Stringify = .{ .writer = writer };
         try jw.beginObject();
         try jw.objectField("version");
         try jw.write(cache_format_version);
         try jw.objectField("ansible_version");
-        try jw.write(self.ansible_version);
+        try jw.write(ansible_version);
         try jw.objectField("complete");
-        try jw.write(self.cache_complete);
+        try jw.write(complete);
 
         try jw.objectField("catalog");
         try jw.beginObject();
-        var it = self.catalog.iterator();
-        while (it.next()) |e| {
-            try jw.objectField(e.key_ptr.*);
-            try jw.write(e.value_ptr.description);
+        for (catalog) |e| {
+            try jw.objectField(e.name);
+            try jw.write(e.description);
         }
         try jw.endObject();
 
         try jw.objectField("modules");
         try jw.beginObject();
-        var mit = self.modules.iterator();
-        while (mit.next()) |e| {
-            const m = e.value_ptr.*;
-            try jw.objectField(e.key_ptr.*);
+        for (modules) |m| {
+            try jw.objectField(m.name);
             try jw.beginObject();
             try jw.objectField("description");
             try jw.write(m.description);
@@ -449,7 +492,7 @@ pub const DocsLibrary = struct {
 
         if (cache.ansible_version) |ver| self.ansible_version = ver;
         self.cache_complete = cache.complete;
-        for (cache.catalog.items) |entry| self.catalog.putAssumeCapacity(entry.name, entry);
+        for (cache.catalog.items) |entry| self.putCatalogAssumeCapacity(entry);
         for (cache.modules.items) |m| self.modules.putAssumeCapacity(m.name, m);
 
         self.ready = true;
@@ -644,4 +687,36 @@ test "restoreCache rejects duplicate keys and stays atomic on OOM" {
             try std.testing.expectEqualStrings("", oom_lib.ansible_version);
         }
     }
+}
+
+test "findModuleInContext resolves short names via the suffix index" {
+    const Fake = struct {
+        fn run(ptr: *anyopaque, a: Allocator, argv: []const []const u8) anyerror!exec.Result {
+            return runWithOptions(ptr, a, argv, .{});
+        }
+        fn runWithOptions(ptr: *anyopaque, a: Allocator, _: []const []const u8, _: exec.Options) anyerror!exec.Result {
+            _ = ptr;
+            return .{
+                .stdout = try a.dupe(u8, ""),
+                .stderr = try a.dupe(u8, ""),
+                .term = .{ .exited = 1 },
+            };
+        }
+        const vtable = exec.Runner.VTable{ .run = run, .run_with_options = runWithOptions };
+    };
+    var fake = Fake{};
+    var lib = DocsLibrary.init(std.testing.allocator, .{ .ptr = &fake, .vtable = &Fake.vtable }, "ansible-doc");
+    defer lib.deinit();
+    const cache =
+        \\{"version": 3, "complete": true,
+        \\ "catalog": {"ns.web.probe": "ns desc", "acme.web.probe": "acme desc", "other.thing": "d"},
+        \\ "modules": {"ns.web.probe": {"description": "ns module", "filename": "/x/ns.py", "options": {}},
+        \\             "acme.web.probe": {"description": "acme module", "filename": "/x/acme.py", "options": {}}}}
+    ;
+    try std.testing.expect(try lib.restoreCache(std.testing.allocator, cache));
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const m = lib.findModuleInContext(arena.allocator(), "probe", &.{}) orelse return error.TestExpectedEqual;
+    try std.testing.expectEqualStrings("ns module", m.description);
+    try std.testing.expect(lib.findModuleInContext(arena.allocator(), "thing", &.{}) == null);
 }

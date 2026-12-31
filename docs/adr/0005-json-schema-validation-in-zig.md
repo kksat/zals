@@ -28,7 +28,9 @@ matches upstream's observable behavior.
 `pattern` is evaluated by a small in-tree ECMA-262 subset regex engine
 (`services/regex.zig`): literals, `.`, classes, anchors, quantifiers, groups,
 and alternation. Invalid patterns are treated as non-matching rather than
-errors.
+errors. Compiled programs are memoized by pattern bytes in a global
+mutex-guarded map (cap 256, flush-all on overflow); the lock covers the whole
+call so a flushed program is never freed under a running match.
 
 ## Consequences
 
