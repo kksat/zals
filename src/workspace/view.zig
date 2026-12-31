@@ -35,15 +35,6 @@ pub const Reachability = struct {
     paths: []const []const u8,
     /// Loads from base files only; targets are followed one level.
     loads: []const variables.scope.VarFileLoad,
-
-    fn loadSite(self: Reachability, path: []const u8) ?Site {
-        var best: ?Site = null;
-        for (self.loads) |load| {
-            if (!std.mem.eql(u8, load.path, path)) continue;
-            if (best == null or load.site.rank() < best.?.rank()) best = load.site;
-        }
-        return best;
-    }
 };
 
 /// The root variable occurrence at `offset` in one file's facts: a binding,
@@ -80,6 +71,46 @@ pub fn find(files: []const File, path: []const u8) ?*const File {
     return null;
 }
 
+fn filesByPath(a: Allocator, files: []const File) !std.StringHashMap(*const File) {
+    var map = std.StringHashMap(*const File).init(a);
+    for (files) |*f| try map.put(f.path, f);
+    return map;
+}
+
+pub fn occurrencesFilter(
+    a: Allocator,
+    files: []const File,
+    name: []const u8,
+    kind: variables.OccurrenceKind,
+) ![]Occurrence {
+    var out = std.array_list.Managed(Occurrence).init(a);
+    for (files) |f| {
+        switch (kind) {
+            .definition => for (f.facts.var_defs) |d| {
+                if (std.mem.eql(u8, d.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = d.start,
+                    .end = d.end,
+                    .kind = .definition,
+                    .site = d.site,
+                });
+            },
+            .reference => for (f.facts.var_refs) |r| {
+                if (std.mem.eql(u8, r.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = r.start,
+                    .end = r.end,
+                    .kind = .reference,
+                });
+            },
+        }
+    }
+    std.mem.sort(Occurrence, out.items, {}, lessPosition);
+    return out.toOwnedSlice();
+}
+
 /// Every definition and reference of `name` in `files`, ordered by URI then
 /// offset.
 pub fn occurrences(a: Allocator, files: []const File, name: []const u8) ![]Occurrence {
@@ -103,6 +134,41 @@ pub fn occurrences(a: Allocator, files: []const File, name: []const u8) ![]Occur
                 .end = r.end,
                 .kind = .reference,
             });
+        }
+    }
+    std.mem.sort(Occurrence, out.items, {}, lessPosition);
+    return out.toOwnedSlice();
+}
+
+pub fn fieldOccurrencesFilter(
+    a: Allocator,
+    files: []const File,
+    name: []const u8,
+    kind: variables.OccurrenceKind,
+) ![]Occurrence {
+    var out = std.array_list.Managed(Occurrence).init(a);
+    for (files) |f| {
+        switch (kind) {
+            .definition => for (f.facts.field_defs) |def| {
+                if (std.mem.eql(u8, def.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = def.start,
+                    .end = def.end,
+                    .kind = .definition,
+                    .site = def.site,
+                    .field_path = def.path,
+                });
+            },
+            .reference => for (f.facts.field_refs) |ref| {
+                if (std.mem.eql(u8, ref.name, name)) try out.append(.{
+                    .uri = f.uri,
+                    .path = f.path,
+                    .start = ref.start,
+                    .end = ref.end,
+                    .kind = .reference,
+                });
+            },
         }
     }
     std.mem.sort(Occurrence, out.items, {}, lessPosition);
@@ -139,15 +205,16 @@ pub fn fieldOccurrences(a: Allocator, files: []const File, name: []const u8) ![]
 }
 
 pub fn fieldDefinitions(a: Allocator, files: []const File, name: []const u8, reachable: Reachability) ![]Occurrence {
-    const all = try fieldOccurrences(a, files, name);
+    const all = try fieldOccurrencesFilter(a, files, name, .definition);
     var near = std.array_list.Managed(Occurrence).init(a);
     var far = std.array_list.Managed(Occurrence).init(a);
+    const paths_set = try pathSet(a, reachable.paths);
+    const site_by_path = try minSiteByPath(a, reachable.loads);
     for (all) |occurrence| {
-        if (occurrence.kind != .definition) continue;
         var copy = occurrence;
-        if (contains(reachable.paths, occurrence.path)) {
+        if (paths_set.contains(occurrence.path)) {
             copy.reachable = true;
-            if (reachable.loadSite(occurrence.path)) |site| {
+            if (site_by_path.get(occurrence.path)) |site| {
                 if (copy.site == null or site.rank() < copy.site.?.rank()) copy.site = site;
             }
             try near.append(copy);
@@ -182,9 +249,10 @@ pub fn calleeFiles(a: Allocator, files: []const File, dir: []const u8) !?Reachab
     }
     if (base.items.len == 0) return null;
     const conventional = try a.dupe([]const u8, base.items);
+    const by_path: ?std.StringHashMap(*const File) = if (conventional.len >= 8) try filesByPath(a, files) else null;
     var loads = std.array_list.Managed(variables.scope.VarFileLoad).init(a);
     for (conventional) |path| {
-        const f = find(files, path) orelse continue;
+        const f = if (by_path) |map| map.get(path) orelse continue else find(files, path) orelse continue;
         for (f.facts.var_loads) |load| {
             try loads.append(load);
             try appendUnique(&base, load.path);
@@ -197,12 +265,14 @@ pub fn calleeFiles(a: Allocator, files: []const File, dir: []const u8) !?Reachab
 /// Explicit loads can outrank the file's intrinsic definition site.
 pub fn calleeRootDefinitions(a: Allocator, files: []const File, set: Reachability, name: []const u8) ![]Occurrence {
     var out = std.array_list.Managed(Occurrence).init(a);
+    const paths_set = try pathSet(a, set.paths);
+    const site_by_path = try minSiteByPath(a, set.loads);
     for (files) |f| {
-        if (!contains(set.paths, f.path)) continue;
+        if (!paths_set.contains(f.path)) continue;
         for (f.facts.var_defs) |def| {
             if (def.site == .argument_specs or !std.mem.eql(u8, def.name, name)) continue;
             var site = def.site;
-            if (set.loadSite(f.path)) |load| if (load.rank() < site.rank()) {
+            if (site_by_path.get(f.path)) |load| if (load.rank() < site.rank()) {
                 site = load;
             };
             try out.append(.{
@@ -229,8 +299,10 @@ pub fn calleeFieldDefinitions(
     names: []const []const u8,
 ) ![]Occurrence {
     var out = std.array_list.Managed(Occurrence).init(a);
+    const paths_set = try pathSet(a, set.paths);
+    const site_by_path = try minSiteByPath(a, set.loads);
     for (files) |f| {
-        if (!contains(set.paths, f.path)) continue;
+        if (!paths_set.contains(f.path)) continue;
         for (f.facts.field_defs) |def| {
             if (def.site == .argument_specs or def.path.len != names.len) continue;
             var equal = true;
@@ -240,7 +312,7 @@ pub fn calleeFieldDefinitions(
             };
             if (!equal) continue;
             var site = def.site;
-            if (set.loadSite(f.path)) |load| if (load.rank() < site.rank()) {
+            if (site_by_path.get(f.path)) |load| if (load.rank() < site.rank()) {
                 site = load;
             };
             try out.append(.{
@@ -293,8 +365,9 @@ pub fn reachableFiles(
     try appendUnique(&set, path);
 
     const base_len = set.items.len;
+    const by_path: ?std.StringHashMap(*const File) = if (base_len >= 8) try filesByPath(a, files) else null;
     for (set.items[0..base_len]) |p| {
-        const f = find(files, p) orelse continue;
+        const f = if (by_path) |map| map.get(p) orelse continue else find(files, p) orelse continue;
         for (f.facts.var_loads) |load| {
             try loads.append(load);
             try appendUnique(&set, load.path);
@@ -306,17 +379,18 @@ pub fn reachableFiles(
 /// Definitions of `name`: the reachable ones ranked by precedence (ADR-0024),
 /// then every other definition in `files` by position.
 pub fn definitions(a: Allocator, files: []const File, name: []const u8, reachable: Reachability) ![]Occurrence {
-    const all = try occurrences(a, files, name);
+    const all = try occurrencesFilter(a, files, name, .definition);
     var near = std.array_list.Managed(Occurrence).init(a);
     var far = std.array_list.Managed(Occurrence).init(a);
+    const paths_set = try pathSet(a, reachable.paths);
+    const site_by_path = try minSiteByPath(a, reachable.loads);
     for (all) |o| {
-        if (o.kind != .definition) continue;
         var copy = o;
-        if (contains(reachable.paths, o.path)) {
+        if (paths_set.contains(o.path)) {
             copy.reachable = true;
             // Files are indexed independently of their invokers. An explicit
             // load may outrank the file's intrinsic definition site.
-            if (reachable.loadSite(o.path)) |site| {
+            if (site_by_path.get(o.path)) |site| {
                 if (copy.site == null or site.rank() < copy.site.?.rank()) copy.site = site;
             }
             try near.append(copy);
@@ -340,6 +414,23 @@ fn lessRank(_: void, x: Occurrence, y: Occurrence) bool {
     const ry = if (y.site) |s| s.rank() else 99;
     if (rx != ry) return rx < ry;
     return lessPosition({}, x, y);
+}
+
+fn pathSet(a: Allocator, paths: []const []const u8) !std.StringHashMap(void) {
+    var set = std.StringHashMap(void).init(a);
+    for (paths) |p| try set.put(p, {});
+    return set;
+}
+
+fn minSiteByPath(a: Allocator, loads: []const variables.scope.VarFileLoad) !std.StringHashMap(Site) {
+    var map = std.StringHashMap(Site).init(a);
+    for (loads) |load| {
+        const gop = try map.getOrPut(load.path);
+        if (!gop.found_existing or load.site.rank() < gop.value_ptr.rank()) {
+            gop.value_ptr.* = load.site;
+        }
+    }
+    return map;
 }
 
 fn appendUnique(list: *std.array_list.Managed([]const u8), item: []const u8) !void {
