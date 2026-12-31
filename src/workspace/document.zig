@@ -210,6 +210,9 @@ pub fn rangeInText(text: []const u8, start: usize, end: usize, encoding: Positio
 }
 
 fn countUnits(slice: []const u8, encoding: PositionEncoding) u32 {
+    var any_high: u8 = 0;
+    for (slice) |b| any_high |= b;
+    if (any_high < 0x80) return @intCast(slice.len);
     var units: u32 = 0;
     var i: usize = 0;
     while (i < slice.len) {

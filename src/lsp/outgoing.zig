@@ -7,7 +7,9 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Value = std.json.Value;
+const encode = @import("encode.zig");
 const json_util = @import("json_util.zig");
+const types = @import("types.zig");
 const Writer = @import("writer.zig").Writer;
 
 pub fn sendValue(writer: *Writer, a: Allocator, value: Value) !void {
@@ -22,6 +24,21 @@ pub fn sendResult(writer: *Writer, a: Allocator, id: Value, result: Value) !void
     try o.put("id", id);
     try o.put("result", result);
     try sendValue(writer, a, .{ .object = o.map });
+}
+
+pub fn sendResultLocations(writer: *Writer, id: Value, locs: []const types.Location) !void {
+    var buf = std.Io.Writer.Allocating.init(writer.allocator);
+    errdefer buf.deinit();
+    var s: std.json.Stringify = .{ .writer = &buf.writer, .options = .{} };
+    try s.beginObject();
+    try s.objectField("jsonrpc");
+    try s.write("2.0");
+    try s.objectField("id");
+    try s.write(id);
+    try s.objectField("result");
+    try encode.writeLocations(&s, locs);
+    try s.endObject();
+    try writer.writeMessageOwned(try buf.toOwnedSlice());
 }
 
 pub fn sendError(writer: *Writer, a: Allocator, id: Value, code: i64, message: []const u8) !void {

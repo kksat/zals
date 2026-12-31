@@ -125,7 +125,14 @@ pub const Context = struct {
     facts_memo: std.StringHashMap(Extracted),
     /// Built file sets, by scope.
     sets: std.StringHashMap(*FileSet),
+    location_memo_uri: []const u8 = "",
+    location_memo: LocationMemo = .none,
 
+    const LocationMemo = union(enum) {
+        none,
+        document: *Document,
+        index: LineIndex,
+    };
     const Extracted = struct { root: ?[]const u8, facts: facts_mod.Facts };
 
     pub fn init(a: Allocator, lease: *const WorkspaceIndex.QueryLease, session: Session) Context {
@@ -592,13 +599,26 @@ pub const Context = struct {
 
     /// The `Location` of `start..end` in `uri` under the client's encoding.
     pub fn location(self: *Context, uri: []const u8, start: usize, end: usize) !types.Location {
-        if (self.document(uri)) |doc| return .{ .uri = uri, .range = doc.rangeFromOffsets(start, end) };
+        if (std.mem.eql(u8, self.location_memo_uri, uri)) {
+            switch (self.location_memo) {
+                .document => |doc| return .{ .uri = uri, .range = doc.rangeFromOffsets(start, end) },
+                .index => |idx| return .{ .uri = uri, .range = idx.rangeFromOffsets(start, end) },
+                .none => {},
+            }
+        }
+        if (self.document(uri)) |doc| {
+            self.location_memo_uri = uri;
+            self.location_memo = .{ .document = doc };
+            return .{ .uri = uri, .range = doc.rangeFromOffsets(start, end) };
+        }
         const idx = if (self.line_indices.get(uri)) |cached| cached else blk: {
             const body = (try self.text(uri)) orelse "";
             const built = try LineIndex.init(self.allocator, body, self.session.encoding);
             try self.line_indices.put(uri, built);
             break :blk built;
         };
+        self.location_memo_uri = uri;
+        self.location_memo = .{ .index = idx };
         return .{ .uri = uri, .range = idx.rangeFromOffsets(start, end) };
     }
 
