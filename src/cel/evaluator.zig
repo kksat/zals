@@ -10,6 +10,57 @@ const rule_mod = @import("rule.zig");
 const registry = @import("registry.zig");
 const schema = @import("schema.zig");
 
+const CtxKey = struct {
+    play_index: usize,
+    present: bool,
+    nesting_depth: usize,
+    section: []const u8,
+    has_become: bool,
+    has_become_user: bool,
+    has_no_log: bool,
+    has_ignore_errors: bool,
+    when_ptr: usize,
+    when_len: usize,
+
+    const Context = struct {
+        pub fn hash(_: Context, key: CtxKey) u64 {
+            var h = std.hash.Wyhash.init(0);
+            h.update(std.mem.asBytes(&key.play_index));
+            h.update(std.mem.asBytes(&key.nesting_depth));
+            h.update(std.mem.asBytes(&key.when_ptr));
+            h.update(std.mem.asBytes(&key.when_len));
+            h.update(std.mem.asBytes(&flagsWord(key)));
+            h.update(key.section);
+            return h.final();
+        }
+
+        pub fn eql(_: Context, a: CtxKey, b: CtxKey) bool {
+            return a.play_index == b.play_index and
+                a.present == b.present and
+                a.nesting_depth == b.nesting_depth and
+                std.mem.eql(u8, a.section, b.section) and
+                a.has_become == b.has_become and
+                a.has_become_user == b.has_become_user and
+                a.has_no_log == b.has_no_log and
+                a.has_ignore_errors == b.has_ignore_errors and
+                a.when_ptr == b.when_ptr and
+                a.when_len == b.when_len;
+        }
+
+        fn flagsWord(key: CtxKey) u64 {
+            var word: u64 = 0;
+            word |= @as(u64, @intFromBool(key.present));
+            word |= @as(u64, @intFromBool(key.has_become)) << 1;
+            word |= @as(u64, @intFromBool(key.has_become_user)) << 2;
+            word |= @as(u64, @intFromBool(key.has_no_log)) << 3;
+            word |= @as(u64, @intFromBool(key.has_ignore_errors)) << 4;
+            return word;
+        }
+    };
+};
+
+const CtxMemo = std.HashMap(CtxKey, env.Value, CtxKey.Context, 80);
+
 pub const RuntimeError = struct {
     rule_id: []const u8,
     message: []const u8,
@@ -45,6 +96,20 @@ pub fn evaluateDocument(
     const role_cel = try doc_ctx.role.toCel(sa);
     const collection_cel = try doc_ctx.collection.toCel(sa);
     const base_ctx_cel = try ast.DocumentContext.makeTargetContextCel(sa, role_cel, collection_cel, null, .{});
+
+    var context_memo = CtxMemo.init(sa);
+    var play_cels: ?[]env.Value = null;
+    var task_cels: ?[]env.Value = null;
+    var task_ctxs: ?[]env.Value = null;
+    var role_ref_cels: ?[]env.Value = null;
+    var role_ref_ctxs: ?[]env.Value = null;
+    var var_def_cels: ?[]env.Value = null;
+    var var_def_ctxs: ?[]env.Value = null;
+    var role_meta_cel: ?env.Value = null;
+    var galaxy_meta_cel: ?env.Value = null;
+    var spec_entry_cels: ?[]env.Value = null;
+    var spec_cels: ?[]env.Value = null;
+    var parse_issue_cels: ?[]env.Value = null;
 
     for (ruleset.rules) |*entry| {
         if (isCancelled(cancel)) {
@@ -87,8 +152,10 @@ pub fn evaluateDocument(
         }
 
         if (targets.contains(.play)) {
-            for (doc.plays) |*play| {
-                const node_cel = try play.toCel(ea);
+            if (play_cels == null) play_cels = try precomputeValues(sa, doc.plays);
+            const cels = play_cels.?;
+            for (doc.plays, 0..) |*play, i| {
+                const node_cel = cels[i];
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -112,17 +179,23 @@ pub fn evaluateDocument(
         }
 
         if (targets.contains(.task)) {
-            for (doc.tasks) |*task| {
-                const node_cel = try task.toCel(ea);
-                const ctx_cel = try targetContextCel(
-                    ea,
+            if (task_cels == null) {
+                task_cels = try precomputeValues(sa, doc.tasks);
+                task_ctxs = try precomputeContexts(
+                    sa,
+                    &context_memo,
                     doc,
                     role_cel,
                     collection_cel,
                     base_ctx_cel,
-                    task.play_index,
-                    task.block_ctx,
+                    doc.tasks,
                 );
+            }
+            const cels = task_cels.?;
+            const ctxs = task_ctxs.?;
+            for (doc.tasks, 0..) |*task, i| {
+                const node_cel = cels[i];
+                const ctx_cel = ctxs[i];
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -146,17 +219,23 @@ pub fn evaluateDocument(
         }
 
         if (targets.contains(.role_ref)) {
-            for (doc.role_refs) |*rr| {
-                const node_cel = try rr.toCel(ea);
-                const ctx_cel = try targetContextCel(
-                    ea,
+            if (role_ref_cels == null) {
+                role_ref_cels = try precomputeValues(sa, doc.role_refs);
+                role_ref_ctxs = try precomputeContexts(
+                    sa,
+                    &context_memo,
                     doc,
                     role_cel,
                     collection_cel,
                     base_ctx_cel,
-                    rr.play_index,
-                    rr.block_ctx,
+                    doc.role_refs,
                 );
+            }
+            const cels = role_ref_cels.?;
+            const ctxs = role_ref_ctxs.?;
+            for (doc.role_refs, 0..) |*rr, i| {
+                const node_cel = cels[i];
+                const ctx_cel = ctxs[i];
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -180,17 +259,23 @@ pub fn evaluateDocument(
         }
 
         if (targets.contains(.var_def)) {
-            for (doc.var_defs) |*vd| {
-                const node_cel = try vd.toCel(ea);
-                const ctx_cel = try targetContextCel(
-                    ea,
+            if (var_def_cels == null) {
+                var_def_cels = try precomputeValues(sa, doc.var_defs);
+                var_def_ctxs = try precomputeContexts(
+                    sa,
+                    &context_memo,
                     doc,
                     role_cel,
                     collection_cel,
                     base_ctx_cel,
-                    vd.play_index,
-                    vd.block_ctx,
+                    doc.var_defs,
                 );
+            }
+            const cels = var_def_cels.?;
+            const ctxs = var_def_ctxs.?;
+            for (doc.var_defs, 0..) |*vd, i| {
+                const node_cel = cels[i];
+                const ctx_cel = ctxs[i];
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -215,7 +300,8 @@ pub fn evaluateDocument(
 
         if (targets.contains(.role_meta)) {
             if (doc.role_meta) |*rm| {
-                const node_cel = try rm.toCel(ea);
+                if (role_meta_cel == null) role_meta_cel = try rm.toCel(sa);
+                const node_cel = role_meta_cel.?;
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -240,7 +326,8 @@ pub fn evaluateDocument(
 
         if (targets.contains(.galaxy_meta)) {
             if (doc.galaxy_meta) |*gm| {
-                const node_cel = try gm.toCel(ea);
+                if (galaxy_meta_cel == null) galaxy_meta_cel = try gm.toCel(sa);
+                const node_cel = galaxy_meta_cel.?;
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -264,8 +351,10 @@ pub fn evaluateDocument(
         }
 
         if (targets.contains(.argument_spec_entry)) {
-            for (doc.argument_spec_entries) |*spec_entry| {
-                const node_cel = try spec_entry.toCel(ea);
+            if (spec_entry_cels == null) spec_entry_cels = try precomputeValues(sa, doc.argument_spec_entries);
+            const cels = spec_entry_cels.?;
+            for (doc.argument_spec_entries, 0..) |*spec_entry, i| {
+                const node_cel = cels[i];
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -289,8 +378,10 @@ pub fn evaluateDocument(
         }
 
         if (targets.contains(.argument_spec)) {
-            for (doc.argument_specs) |*spec| {
-                const node_cel = try spec.toCel(ea);
+            if (spec_cels == null) spec_cels = try precomputeValues(sa, doc.argument_specs);
+            const cels = spec_cels.?;
+            for (doc.argument_specs, 0..) |*spec, i| {
+                const node_cel = cels[i];
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -314,8 +405,10 @@ pub fn evaluateDocument(
         }
 
         if (targets.contains(.parse_issue)) {
-            for (doc.parse_issues) |*iss| {
-                const node_cel = try iss.toCel(ea);
+            if (parse_issue_cels == null) parse_issue_cels = try precomputeValues(sa, doc.parse_issues);
+            const cels = parse_issue_cels.?;
+            for (doc.parse_issues, 0..) |*iss, i| {
+                const node_cel = cels[i];
                 const cancelled = try evalSingleTarget(
                     out_alloc,
                     ea,
@@ -346,8 +439,40 @@ pub fn evaluateDocument(
     };
 }
 
+fn precomputeValues(alloc: Allocator, items: anytype) ![]env.Value {
+    const arr = try alloc.alloc(env.Value, items.len);
+    for (items, 0..) |*item, i| arr[i] = try item.toCel(alloc);
+    return arr;
+}
+
+fn precomputeContexts(
+    alloc: Allocator,
+    memo: *CtxMemo,
+    doc: *const ast.DocumentAst,
+    role_cel: env.Value,
+    collection_cel: env.Value,
+    base_ctx_cel: env.Value,
+    items: anytype,
+) ![]env.Value {
+    const arr = try alloc.alloc(env.Value, items.len);
+    for (items, 0..) |*item, i| {
+        arr[i] = try targetContextCel(
+            alloc,
+            memo,
+            doc,
+            role_cel,
+            collection_cel,
+            base_ctx_cel,
+            item.play_index,
+            item.block_ctx,
+        );
+    }
+    return arr;
+}
+
 fn targetContextCel(
     alloc: Allocator,
+    memo: *CtxMemo,
     doc: *const ast.DocumentAst,
     role_cel: env.Value,
     collection_cel: env.Value,
@@ -356,11 +481,33 @@ fn targetContextCel(
     block_ctx: ast.BlockContextData,
 ) !env.Value {
     if (play_index == null and !block_ctx.present) return base_ctx_cel;
-    const play_ptr: ?*const ast.Play = if (play_index) |idx|
-        (if (idx < doc.plays.len) &doc.plays[idx] else null)
-    else
-        null;
-    return ast.DocumentContext.makeTargetContextCel(alloc, role_cel, collection_cel, play_ptr, block_ctx);
+    const key: CtxKey = .{
+        .play_index = play_index orelse std.math.maxInt(usize),
+        .present = block_ctx.present,
+        .nesting_depth = block_ctx.nesting_depth,
+        .section = block_ctx.section,
+        .has_become = block_ctx.has_become,
+        .has_become_user = block_ctx.has_become_user,
+        .has_no_log = block_ctx.has_no_log,
+        .has_ignore_errors = block_ctx.has_ignore_errors,
+        .when_ptr = if (block_ctx.when_list.len == 0) 0 else @intFromPtr(block_ctx.when_list.ptr),
+        .when_len = block_ctx.when_list.len,
+    };
+    const gop = try memo.getOrPut(key);
+    if (!gop.found_existing) {
+        const play_ptr: ?*const ast.Play = if (play_index) |idx|
+            (if (idx < doc.plays.len) &doc.plays[idx] else null)
+        else
+            null;
+        gop.value_ptr.* = try ast.DocumentContext.makeTargetContextCel(
+            alloc,
+            role_cel,
+            collection_cel,
+            play_ptr,
+            block_ctx,
+        );
+    }
+    return gop.value_ptr.*;
 }
 
 fn evalSingleTarget(
@@ -386,8 +533,8 @@ fn evalSingleTarget(
     if (per_rule_count.* >= limits.max_diagnostics_per_rule_per_document) return false;
 
     const resolved_span = resolveSpan(node_span, field_spans, entry.rule.meta.field).clamp(doc.source.len);
-    const field_lc = ast.span.lineColAt(doc.source, resolved_span.start);
-    const node_lc = ast.span.lineColAt(doc.source, @min(node_span.start, doc.source.len));
+    const field_lc = ast.span.lineColAtLineStarts(line_index.line_starts, resolved_span.start);
+    const node_lc = ast.span.lineColAtLineStarts(line_index.line_starts, @min(node_span.start, doc.source.len));
 
     const loc_cel = try (env.LocationValue{
         .path = doc.display_path,
